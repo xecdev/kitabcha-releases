@@ -22,7 +22,7 @@ jobs:
       DEPLOY_VERSION: v3.8.45
       KITABCHA_BUILD_VERSION: v3.8.45
       PREFLIGHT_RUN: ${{ github.event.workflow_run.id || inputs.preflight_run }}
-      VALIDATION_DIGEST: 732587ea24b8c3c77657582c382fa60b1b3ecce6a82eddfe8023fe935e37db7a
+      VALIDATION_DIGEST: 309ed67fa7962829b91ea7cee70a9b0189174b297b6adb25eb1583456dedf09a
     steps:
       - uses: actions/checkout@v4
         with:
