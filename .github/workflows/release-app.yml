@@ -18,16 +18,16 @@ jobs:
     timeout-minutes: 35
     env:
       CI: "1"
-      SOURCE_SHA: c1fc070b0b1de8e74935b2b209eeda765e2a7009
+      SOURCE_SHA: cb63b2502c240644acec58691bb1565ca53b4ff9
       DEPLOY_VERSION: v3.8.48
       KITABCHA_BUILD_VERSION: v3.8.48
       PREFLIGHT_RUN: ${{ github.event.workflow_run.id || inputs.preflight_run }}
-      VALIDATION_DIGEST: 139a4f21268e39f5dca6cbc033c7ecdd07a11f11a66d2d66d733f863536034f0
+      VALIDATION_DIGEST: d6a1e35eeecfdeed58a2ca8ee0872a6138b9e6080c6a043d6b93e5473577a4a7
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: c1fc070b0b1de8e74935b2b209eeda765e2a7009
+          ref: cb63b2502c240644acec58691bb1565ca53b4ff9
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -40,14 +40,14 @@ jobs:
         run: node scripts/ci/verify-preflight.mjs
       - uses: actions/download-artifact@v4
         with:
-          name: production-c1fc070b0b1de8e74935b2b209eeda765e2a7009
+          name: production-cb63b2502c240644acec58691bb1565ca53b4ff9
           path: ${{ runner.temp }}/production
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id || inputs.preflight_run }}
       - name: Authenticate production artifact
         env:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id || inputs.preflight_run }}/c1fc070b0b1de8e74935b2b209eeda765e2a7009/v3.8.48/8888b5cfccfc5bc1237bf71b50de0c79ff294024/production
+          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id || inputs.preflight_run }}/cb63b2502c240644acec58691bb1565ca53b4ff9/v3.8.48/8888b5cfccfc5bc1237bf71b50de0c79ff294024/production
         run: node scripts/release-artifact.mjs open "$RUNNER_TEMP/production/production.enc" "$RUNNER_TEMP/update.tar.gz"
       - name: Confirm production release base
         run: |-
