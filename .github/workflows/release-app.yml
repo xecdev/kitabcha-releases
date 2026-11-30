@@ -18,16 +18,16 @@ jobs:
     timeout-minutes: 35
     env:
       CI: "1"
-      SOURCE_SHA: 9af4e8f07343c683bb4dc99aef190c016da08792
-      DEPLOY_VERSION: v3.8.51
-      KITABCHA_BUILD_VERSION: v3.8.51
+      SOURCE_SHA: 01831e01075e881ca30dcf8810097b203f8cf977
+      DEPLOY_VERSION: v3.8.52
+      KITABCHA_BUILD_VERSION: v3.8.52
       PREFLIGHT_RUN: ${{ github.event.workflow_run.id || inputs.preflight_run }}
-      VALIDATION_DIGEST: f60b4b395e36480bf76fe27ad6519368f4bc4cbf6580d719f8b1db770b51751a
+      VALIDATION_DIGEST: 94ae143fbbce7fb29fc77082593dd64bb9c5db9d4119442dafd28450aa4cc9bf
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 9af4e8f07343c683bb4dc99aef190c016da08792
+          ref: 01831e01075e881ca30dcf8810097b203f8cf977
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -40,19 +40,19 @@ jobs:
         run: node scripts/ci/verify-preflight.mjs
       - uses: actions/download-artifact@v4
         with:
-          name: production-9af4e8f07343c683bb4dc99aef190c016da08792
+          name: production-01831e01075e881ca30dcf8810097b203f8cf977
           path: ${{ runner.temp }}/production
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id || inputs.preflight_run }}
       - name: Authenticate production artifact
         env:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id || inputs.preflight_run }}/9af4e8f07343c683bb4dc99aef190c016da08792/v3.8.51/69adbefc82231f1c1a309b06b777d6b7bb783f62/production
+          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id || inputs.preflight_run }}/01831e01075e881ca30dcf8810097b203f8cf977/v3.8.52/9af4e8f07343c683bb4dc99aef190c016da08792/production
         run: node scripts/release-artifact.mjs open "$RUNNER_TEMP/production/production.enc" "$RUNNER_TEMP/update.tar.gz"
       - name: Confirm production release base
         run: |-
           node --input-type=module <<'NODE'
-          const response=await fetch('https://app.kitabcha.app/web-release.json',{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Production marker HTTP '+response.status);const current=await response.json();if(current.version!=='v3.8.49'||current.commit!=='69adbefc82231f1c1a309b06b777d6b7bb783f62')throw Error('Production changed since preparation');console.log('Production release base confirmed:',current.version,current.commit);
+          const response=await fetch('https://app.kitabcha.app/web-release.json',{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Production marker HTTP '+response.status);const current=await response.json();if(current.version!=='v3.8.51'||current.commit!=='9af4e8f07343c683bb4dc99aef190c016da08792')throw Error('Production changed since preparation');console.log('Production release base confirmed:',current.version,current.commit);
           NODE
       - name: Publish through restricted receiver
         env:
