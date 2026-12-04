@@ -18,16 +18,16 @@ jobs:
     timeout-minutes: 35
     env:
       CI: "1"
-      SOURCE_SHA: 9533f1a2ef47b3ac37b30c9301cababff9beaa1d
-      DEPLOY_VERSION: v3.8.56
-      KITABCHA_BUILD_VERSION: v3.8.56
+      SOURCE_SHA: 5d0140154f6a7639ec641d64f55dc2d06a81d086
+      DEPLOY_VERSION: v3.8.57
+      KITABCHA_BUILD_VERSION: v3.8.57
       PREFLIGHT_RUN: ${{ github.event.workflow_run.id || inputs.preflight_run }}
-      VALIDATION_DIGEST: c167e159ba8bc4c935d0051fc939fc93deea8b942c5c93a384550782791114a2
+      VALIDATION_DIGEST: 05130c430d3a954b3eaa2ec8ff482a76d21a43e6ff511dfd8baac989d221d644
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 9533f1a2ef47b3ac37b30c9301cababff9beaa1d
+          ref: 5d0140154f6a7639ec641d64f55dc2d06a81d086
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -40,45 +40,34 @@ jobs:
         run: node scripts/ci/verify-preflight.mjs
       - uses: actions/download-artifact@v4
         with:
-          name: production-9533f1a2ef47b3ac37b30c9301cababff9beaa1d
+          name: production-5d0140154f6a7639ec641d64f55dc2d06a81d086
           path: ${{ runner.temp }}/production
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id || inputs.preflight_run }}
       - name: Authenticate production artifact
         env:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id ||
-            inputs.preflight_run
-            }}/9533f1a2ef47b3ac37b30c9301cababff9beaa1d/v3.8.56/d2282f8413717ff8f522ed724445f535310cb0ba/production
-        run: node scripts/release-artifact.mjs open
-          "$RUNNER_TEMP/production/production.enc" "$RUNNER_TEMP/update.tar.gz"
+          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id || inputs.preflight_run }}/5d0140154f6a7639ec641d64f55dc2d06a81d086/v3.8.57/9533f1a2ef47b3ac37b30c9301cababff9beaa1d/production
+        run: node scripts/release-artifact.mjs open "$RUNNER_TEMP/production/production.enc" "$RUNNER_TEMP/update.tar.gz"
       - name: Confirm production release base
         run: |-
           node --input-type=module <<'NODE'
-          const response=await fetch('https://app.kitabcha.app/web-release.json',{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Production marker HTTP '+response.status);const current=await response.json();if(current.version!=='v3.8.55'||current.commit!=='d2282f8413717ff8f522ed724445f535310cb0ba')throw Error('Production changed since preparation');console.log('Production release base confirmed:',current.version,current.commit);
+          const response=await fetch('https://app.kitabcha.app/web-release.json',{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Production marker HTTP '+response.status);const current=await response.json();if(current.version!=='v3.8.56'||current.commit!=='9533f1a2ef47b3ac37b30c9301cababff9beaa1d')throw Error('Production changed since preparation');console.log('Production release base confirmed:',current.version,current.commit);
           NODE
       - name: Publish through restricted receiver
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
-        run: >
+        run: |
           export GITHUB_SHA="$SOURCE_SHA"
-
           set -euo pipefail
-
           install -m 700 -d ~/.ssh
-
           trap 'rm -f ~/.ssh/id_ed25519' EXIT
-
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
-
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
-
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
-
           sum=$(sha256sum "$RUNNER_TEMP/update.tar.gz" | cut -d' ' -f1)
-
           for attempt in $(seq 1 20); do
             if ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 deploy@"$VPS_HOST" "$DEPLOY_VERSION $SOURCE_SHA $sum" < "$RUNNER_TEMP/update.tar.gz" > "$RUNNER_TEMP/receiver.log" 2>&1; then
               python3 -c 'import json,sys; allowed={"databasePortsPrivate","apiPortsPrivate","apiNonRoot","apiNoNewPrivileges","apiCapabilitiesDropped","sshPasswordDisabled","sshRootDisabled","hostFirewallActive","fail2banActive","automaticUpdatesActive","backupKeyConfigured","diskFreeBytes","diskTotalBytes"}; [print("Server readiness: "+json.dumps({k:v for k,v in json.loads(line.split("=",1)[1]).items() if k in allowed and (isinstance(v,(bool,int,float)) or v is None)})) for line in open(sys.argv[1]) if line.startswith("KITABCHA_READINESS=")]' "$RUNNER_TEMP/receiver.log"
@@ -91,7 +80,6 @@ jobs:
             if ! grep -Eq 'Another CI deployment is running|Another deployment is running' "$RUNNER_TEMP/receiver.log"; then exit 1; fi
             sleep 30
           done
-
           exit 1
       - name: Verify web publication
         run: |
@@ -129,10 +117,8 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: release-${{ github.job }}-web-${{ strategy.job-index }}-${{ github.run_id
-            }}
+          name: release-${{ github.job }}-web-${{ strategy.job-index }}-${{ github.run_id }}
           path: ${{ runner.temp }}/release-${{ github.job }}-diagnostic.enc
           retention-days: 2
           if-no-files-found: ignore
-    if: github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
