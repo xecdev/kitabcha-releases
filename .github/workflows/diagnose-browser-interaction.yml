@@ -3,6 +3,7 @@ on:
   workflow_dispatch: null
 permissions:
   contents: read
+  actions: read
 jobs:
   browser:
     runs-on: ubuntu-22.04
@@ -13,13 +14,12 @@ jobs:
         attempt:
           - 1
           - 2
-          - 3
         specs:
-          - people-activity report-reminder-follow-up
+          - team-access
     env:
       CI: "1"
-      SOURCE_SHA: 8ec89f3f4664a317179b8935ae1cd10e4c8c2e27
-      KITABCHA_BUILD_VERSION: v3.8.13
+      SOURCE_SHA: d6559c8ea1ff96e21a18032458ba59822c8b757f
+      KITABCHA_BUILD_VERSION: v3.8.63
       EXPO_PUBLIC_API_URL: http://localhost:3001
       SPECS: ${{ matrix.specs }}
       EXPO_PUBLIC_ENTITLEMENT_KEY: 087b7041c48b7f58b4357d170ddb97cc3ad66974fa992e5ca9ad2b0ac9fa0bba
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 8ec89f3f4664a317179b8935ae1cd10e4c8c2e27
+          ref: d6559c8ea1ff96e21a18032458ba59822c8b757f
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -43,38 +43,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Select reachable signed Ubuntu archive
-        run: |
-          set -euo pipefail
-          sudo python3 - <<'PYAPT'
-          from pathlib import Path
-          Path('/etc/apt/apt.conf.d/80kitabcha-network').write_text(chr(10).join(['Acquire::ForceIPv4 "true";','Acquire::Retries "2";','Acquire::http::Timeout "30";','Acquire::https::Timeout "30";'])+chr(10))
-          PYAPT
-          mirror=''
-          for base in https://mirror.math.princeton.edu/pub/ubuntu https://mirrors.mit.edu/ubuntu https://mirrors.edge.kernel.org/ubuntu; do
-            if curl --ipv4 --fail --silent --show-error --head --connect-timeout 5 --max-time 15 "$base/dists/jammy/InRelease" >/dev/null 2>&1 && curl --ipv4 --fail --silent --show-error --head --connect-timeout 5 --max-time 15 "$base/dists/jammy-security/InRelease" >/dev/null 2>&1 && curl --ipv4 --fail --silent --show-error --head --connect-timeout 5 --max-time 15 "$base/pool/universe/f/fonts-ipafont/fonts-ipafont-gothic_00303-21ubuntu1_all.deb" >/dev/null 2>&1; then
-              mirror="$base"
-              break
-            fi
-          done
-          test -n "$mirror"
-          echo "Selected reachable Ubuntu archive: $mirror"
-          sudo python3 - "$mirror" <<'PY'
-          from pathlib import Path
-          import re, sys
-          base = sys.argv[1]
-          for path in [Path('/etc/apt/apt-mirrors.txt'), Path('/etc/apt/apt-mirrors-security.txt')]:
-              if path.is_file():
-                  path.write_text(base + '/\n')
-          paths = [Path('/etc/apt/sources.list')]
-          paths += list(Path('/etc/apt/sources.list.d').glob('*.list')) + list(Path('/etc/apt/sources.list.d').glob('*.sources'))
-          for path in paths:
-              if path.is_file():
-                  original = path.read_text()
-                  updated = re.sub(r'https?://(?:[A-Za-z0-9.-]*archive\.ubuntu\.com|security\.ubuntu\.com)/ubuntu/?', base + '/', original)
-                  if updated != original:
-                      path.write_text(updated)
-          PY
-          timeout 240 sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update > "$RUNNER_TEMP/ubuntu-mirror.log" 2>&1
+        run: sudo --preserve-env=GITHUB_ACTIONS python3 scripts/ci/select-ubuntu-mirror.py "$RUNNER_TEMP"
       - name: Install invoice image renderer
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils > "$RUNNER_TEMP/invoice-renderer-install.log" 2>&1
       - name: Install browser validation dependencies
@@ -97,6 +66,17 @@ jobs:
           tar -xzf caddy_2.11.9_linux_amd64.tar.gz caddy
           chmod 700 caddy
           echo "CADDY_EXECUTABLE=$RUNNER_TEMP/caddy" >> "$GITHUB_ENV"
+      - name: Capture private cashier render diagnostics
+        run: |-
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tests/e2e/team-access.spec.ts')
+          s=p.read_text(encoding='utf-8')
+          needle="  staff.on('pageerror', (e) => staffErrors.push(e.message));"
+          assert needle in s
+          s=s.replace(needle,needle+"\n  staff.on('console', message => { if(message.type()==='error') console.log('PRIVATE-STAFF-RENDER',message.text()); });")
+          p.write_bytes(s.encode('utf-8'))
+          PY
       - name: Validate plans, owner dashboard, permissions and existing browser flows
         run: |
           set -euo pipefail
@@ -116,15 +96,6 @@ jobs:
       - name: Capture private browser failure context
         if: failure()
         run: find test-results -name error-context.md -type f -exec cat {} + > "$RUNNER_TEMP/browser-context.log"
-      - name: Capture private failure trace
-        if: failure()
-        run: |-
-          python3 - <<'PY'
-          import os, pathlib, base64, json
-          root=pathlib.Path('test-results')
-          traces={str(p.relative_to(root)):base64.b64encode(p.read_bytes()).decode() for p in root.rglob('trace.zip') if p.stat().st_size<32*1024*1024}
-          pathlib.Path(os.environ['RUNNER_TEMP'],'private-traces.log').write_text(json.dumps(traces))
-          PY
       - name: Encrypt private failure diagnostics
         if: failure()
         env:
@@ -132,7 +103,7 @@ jobs:
         run: |-
           node --input-type=module <<'NODE'
           import fs from 'node:fs';import path from 'node:path';import {randomBytes,createCipheriv,publicEncrypt,constants} from 'node:crypto';
-          const logs={};for(const name of fs.readdirSync(process.env.RUNNER_TEMP).filter(n=>n.endsWith('.log'))){const p=path.join(process.env.RUNNER_TEMP,name);if(fs.statSync(p).isFile())logs[name]=fs.readFileSync(p,'utf8').slice(-16000000);}
+          const logs={};for(const name of fs.readdirSync(process.env.RUNNER_TEMP).filter(n=>n.endsWith('.log'))){const p=path.join(process.env.RUNNER_TEMP,name);if(fs.statSync(p).isFile())logs[name]=fs.readFileSync(p,'utf8').slice(-1500000);}
           const key=randomBytes(32),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv),data=Buffer.concat([cipher.update(JSON.stringify(logs)),cipher.final()]);
           const sealed={key:publicEncrypt({key:Buffer.from(process.env.DIAGNOSTIC_PUBLIC_KEY,'base64'),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key).toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:data.toString('base64')};
           fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'release-${{ github.job }}-diagnostic.enc'),JSON.stringify(sealed));console.log('Private diagnostics encrypted for the local decryption key.');
