@@ -18,16 +18,16 @@ jobs:
     timeout-minutes: 35
     env:
       CI: "1"
-      SOURCE_SHA: a2b8e324bcd816e3da84de8b45fba43c1d7da82b
+      SOURCE_SHA: 0c6a334193e8b460aa139d7cb3b3e13df7575c48
       DEPLOY_VERSION: v3.8.63
       KITABCHA_BUILD_VERSION: v3.8.63
       PREFLIGHT_RUN: ${{ github.event.workflow_run.id || inputs.preflight_run }}
-      VALIDATION_DIGEST: 73fa65e6f1b9d6db259a2e671d78a5fe67ab30dd4a6c7e630cade5f7a71ccd77
+      VALIDATION_DIGEST: 2e258505654e8086c0387b6c50b5647e3a772b99b8d156a8e39783a74e5a4d64
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: a2b8e324bcd816e3da84de8b45fba43c1d7da82b
+          ref: 0c6a334193e8b460aa139d7cb3b3e13df7575c48
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -40,15 +40,18 @@ jobs:
         run: node scripts/ci/verify-preflight.mjs
       - uses: actions/download-artifact@v4
         with:
-          name: production-a2b8e324bcd816e3da84de8b45fba43c1d7da82b
+          name: production-0c6a334193e8b460aa139d7cb3b3e13df7575c48
           path: ${{ runner.temp }}/production
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id || inputs.preflight_run }}
       - name: Authenticate production artifact
         env:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id || inputs.preflight_run }}/a2b8e324bcd816e3da84de8b45fba43c1d7da82b/v3.8.63/6fe4855f6eab0578d405275c9a190434ba7f467a/production
-        run: node scripts/release-artifact.mjs open "$RUNNER_TEMP/production/production.enc" "$RUNNER_TEMP/update.tar.gz"
+          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id ||
+            inputs.preflight_run
+            }}/0c6a334193e8b460aa139d7cb3b3e13df7575c48/v3.8.63/6fe4855f6eab0578d405275c9a190434ba7f467a/production
+        run: node scripts/release-artifact.mjs open
+          "$RUNNER_TEMP/production/production.enc" "$RUNNER_TEMP/update.tar.gz"
       - name: Confirm production release base
         run: |-
           node --input-type=module <<'NODE'
@@ -59,15 +62,23 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
-        run: |
+        run: >
           export GITHUB_SHA="$SOURCE_SHA"
+
           set -euo pipefail
+
           install -m 700 -d ~/.ssh
+
           trap 'rm -f ~/.ssh/id_ed25519' EXIT
+
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+
           sum=$(sha256sum "$RUNNER_TEMP/update.tar.gz" | cut -d' ' -f1)
+
           for attempt in $(seq 1 20); do
             if ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 deploy@"$VPS_HOST" "$DEPLOY_VERSION $SOURCE_SHA $sum" < "$RUNNER_TEMP/update.tar.gz" > "$RUNNER_TEMP/receiver.log" 2>&1; then
               python3 -c 'import json,sys; allowed={"databasePortsPrivate","apiPortsPrivate","apiNonRoot","apiNoNewPrivileges","apiCapabilitiesDropped","sshPasswordDisabled","sshRootDisabled","hostFirewallActive","fail2banActive","automaticUpdatesActive","backupKeyConfigured","diskFreeBytes","diskTotalBytes"}; [print("Server readiness: "+json.dumps({k:v for k,v in json.loads(line.split("=",1)[1]).items() if k in allowed and (isinstance(v,(bool,int,float)) or v is None)})) for line in open(sys.argv[1]) if line.startswith("KITABCHA_READINESS=")]' "$RUNNER_TEMP/receiver.log"
@@ -80,6 +91,7 @@ jobs:
             if ! grep -Eq 'Another CI deployment is running|Another deployment is running' "$RUNNER_TEMP/receiver.log"; then exit 1; fi
             sleep 30
           done
+
           exit 1
       - name: Verify web publication
         run: |
@@ -117,7 +129,8 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: release-${{ github.job }}-web-${{ strategy.job-index }}-${{ github.run_id }}
+          name: release-${{ github.job }}-web-${{ strategy.job-index }}-${{ github.run_id
+            }}
           path: ${{ runner.temp }}/release-${{ github.job }}-diagnostic.enc
           retention-days: 2
           if-no-files-found: ignore
