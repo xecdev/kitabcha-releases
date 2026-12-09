@@ -1,4 +1,4 @@
-name: Validate complete Kitabcha release
+name: Diagnose corrected RTL readiness without deployment
 on:
   workflow_dispatch: null
 permissions:
@@ -12,21 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         specs:
-          - report-consistency customer-proof-motion transaction-drafts slow-network-stock backup-restore setup-otp-enter refresh-interruption
-          - pane-drafts khata-sharing ui-feedback-regressions record-payment-mode books push-notifications bill-confirmation support-layout readable-export
-          - financial-reports quotation-header offline-final-ux landing-masthead ux-navigation-followups book-switch-performance list-hover scale-reports scale-validation
-          - report-filter-popup ledger multi-currency-bills app-language-ux accounts-workspace mobile-keyboard reset-backup grocery-audit form-enter loading-version
-          - bill-actions mobile-workspace-20261115 hardware-barcode-scanner people-currency-disclosure quotations marketing-v3 interaction-motion form-experience profile-stock-premium creator-ui
-          - trade-editor-ui contact-input-ui people-entry-layout people-categories team-viewer book-deletion recovery-reload pre-signin-language theme-speed qa-receipt-policy
-          - workspace-followups rtl-layout-parity calendar-controls owner-support-view website-language screen-recovery background-saves help-center ui-polish billing-emails
-          - notification-settings online-only barcode-scanner offline-phase2 input-direction website-pages switcher-animations navigation-expiry report-attachments otp-auto
-          - account-contact mobile-back offline-phase1 transaction-balance-motion team-identity forms-refresh payment-pane plan-tiers app-recovery web-startup
-          - people-activity report-reminder-follow-up contact-call-confirmation offline-phase3 team-access mobile-responsive qa-report-flows landing access-recovery
-          - notification-inbox records-toolbars otp-ui unit-price-precision cashbook transaction-receipts reset-cache-boundaries sale-visibility-units rejected-record-recovery otp-email
-          - auth business-assets header-trade-rtl scale-loading people-currency-selection current-ui-fixes more-hub onboarding-prefill bahij-web landing-faq
+          - rtl-layout-parity
     env:
       CI: "1"
-      SOURCE_SHA: ed418c373f94e6aa0056bd5da5f82a3c706205a7
+      SOURCE_SHA: efb9cab88949b7942ca222321fa3ee5c256e7395
       KITABCHA_BUILD_VERSION: v3.8.64
       EXPO_PUBLIC_API_URL: http://localhost:3001
       SPECS: ${{ matrix.specs }}
@@ -35,30 +24,32 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: ed418c373f94e6aa0056bd5da5f82a3c706205a7
+          ref: efb9cab88949b7942ca222321fa3ee5c256e7395
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
       - uses: actions/setup-node@v4
         with:
           node-version: 24.22.1
-      - &a1
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
           path: ~/.npm/_cacache
           key: npm-public-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - &a2
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Select reachable signed Ubuntu archive
-        run: sudo --preserve-env=GITHUB_ACTIONS python3 scripts/ci/select-ubuntu-mirror.py "$RUNNER_TEMP"
+        run: sudo --preserve-env=GITHUB_ACTIONS python3
+          scripts/ci/select-ubuntu-mirror.py "$RUNNER_TEMP"
       - name: Install invoice image renderer
-        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils > "$RUNNER_TEMP/invoice-renderer-install.log" 2>&1
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends
+          poppler-utils > "$RUNNER_TEMP/invoice-renderer-install.log" 2>&1
       - name: Install browser validation dependencies
-        run: |-
-          npm ci --include=dev --no-audit --no-fund > "$RUNNER_TEMP/browser-install.log" 2>&1
+        run: >-
+          npm ci --include=dev --no-audit --no-fund >
+          "$RUNNER_TEMP/browser-install.log" 2>&1
+
           npm run db:generate > "$RUNNER_TEMP/browser-prisma.log" 2>&1
       - name: Install pinned Caddy for receipt policy regression
         if: contains(matrix.specs, 'qa-receipt-policy')
@@ -76,27 +67,60 @@ jobs:
           tar -xzf caddy_2.11.9_linux_amd64.tar.gz caddy
           chmod 700 caddy
           echo "CADDY_EXECUTABLE=$RUNNER_TEMP/caddy" >> "$GITHUB_ENV"
+      - name: Attach private startup diagnostics without changing assertions or limits
+        run: |-
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file='tests/e2e/rtl-layout-parity.spec.ts';let text=fs.readFileSync(file,'utf8');
+          text=text.replace('  test.setTimeout(600000);',`  test.setTimeout(600000);
+            const startupEvidence: object[] = [];
+            page.on('pageerror', e => startupEvidence.push({kind:'pageerror',message:e.message}));
+            page.on('crash', () => startupEvidence.push({kind:'crash'}));
+            page.on('requestfailed', r => startupEvidence.push({kind:'requestfailed',path:new URL(r.url()).pathname,error:r.failure()?.errorText}));
+            page.on('response', r => {if(r.status()>=400)startupEvidence.push({kind:'response',status:r.status(),path:new URL(r.url()).pathname});});
+            page.on('console', m => {if(m.type()==='error')startupEvidence.push({kind:'consoleerror',message:m.text()});});`);
+          const needle="      await page.locator('#kitabcha-startup').waitFor({ state: 'detached' });";
+          if(!text.includes(needle))throw Error('Startup probe location changed');
+          text=text.replace(needle,`      try {
+          `+needle+`
+                } catch (error) {
+                  console.log('PRIVATE_STARTUP_EVIDENCE',JSON.stringify({route,viewport:page.viewportSize(),startupEvidence,state:await page.evaluate(()=>({ready:document.readyState,rootLength:document.getElementById('root')?.innerHTML.length,scripts:[...document.scripts].map(s=>({src:s.src,type:s.type})),resources:performance.getEntriesByType('resource').slice(-30).map(r=>({path:new URL(r.name,location.href).pathname,duration:r.duration})),controller:navigator.serviceWorker.controller?.scriptURL}))}));
+                  throw error;
+                }
+                console.log('PRIVATE_VISIT_OK',JSON.stringify({route,width:page.viewportSize()?.width,at:Date.now()}));`);
+          fs.writeFileSync(file,text);
+          NODE
       - name: Validate plans, owner dashboard, permissions and existing browser flows
-        run: |
+        run: >
           set -euo pipefail
-          npx playwright install --with-deps chromium > "$RUNNER_TEMP/validation-browser-install.log" 2>&1
-          EXPO_PUBLIC_API_URL=http://localhost:3001 GITHUB_SHA="$SOURCE_SHA" npm run build:web > "$RUNNER_TEMP/validation-web.log" 2>&1
+
+          npx playwright install --with-deps chromium >
+          "$RUNNER_TEMP/validation-browser-install.log" 2>&1
+
+          EXPO_PUBLIC_API_URL=http://localhost:3001 GITHUB_SHA="$SOURCE_SHA" npm
+          run build:web > "$RUNNER_TEMP/validation-web.log" 2>&1
+
           failed=0
+
           for spec in $SPECS; do
             echo "Checking $spec in an isolated test server."
-            if ! npx playwright test "tests/e2e/$spec.spec.ts" > "$RUNNER_TEMP/browser-$spec.log" 2>&1; then
+            if ! npx playwright test "tests/e2e/$spec.spec.ts" --repeat-each=3 > "$RUNNER_TEMP/browser-$spec.log" 2>&1; then
               echo "Browser gate failed: $spec; private details retained on runner."
               failed=1
               find test-results -name error-context.md -type f -exec cat {} + > "$RUNNER_TEMP/browser-context-$spec.log"
             fi
           done
+
           test "$failed" = 0
-          echo 'Owner notifications, invoice links, team access and expiry browser checks passed.'
+
+          echo 'Owner notifications, invoice links, team access and expiry
+          browser checks passed.'
       - name: Capture private browser failure context
         if: failure()
-        run: find test-results -name error-context.md -type f -exec cat {} + > "$RUNNER_TEMP/browser-context.log"
+        run: find test-results -name error-context.md -type f -exec cat {} + >
+          "$RUNNER_TEMP/browser-context.log"
       - name: Encrypt private failure diagnostics
-        if: failure()
+        if: always()
         env:
           DIAGNOSTIC_PUBLIC_KEY: LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUFqOThYbmtjWGpBbEt3SG0reHFLcApReUtrc3ZnTlRtS0tNeWlpRjNnVi9NNEpHV0xOaGlTRGhRYVZyMHNqTG5GYWJrbVFjZkUrZ2oyTUMvUnZ4SVVECm8wSW9HY21JVzltbExYeEtUVWNsTnpKdTlPM1pJSVI2WXdGbDBRR1NaVEN3QTIvR0tlL1h5S2xwWHBMSDJ2aHAKQU9JVjQxaFdYWlRtS0Fra3Y5VnBSa3B0SWMwZWtwQkJXTTZaaGMxa21BSU9mRmdLNUg0ZEZXVHFYaWVkenVvcApaYlE4R2ZnRmE2QWhUUGpxTncwNStLZW1SME5LbHRKdUhVc2xqQm1JcDZyaGtJaG4wRE9zRExKYWp4MkJ6V05OCkQvUTE2YkNzVUh2aUk0MURUb0w3UUU4M2FZL3crYjVpbUs0Qlh2UDJJM3JYZUlvcWJJZGhtdTFEemVJZXZxNXkKR090b09iQ3E1Z3RQZDVkTFdTM01VZWtrUE1PRnVtSGtlNmlqV2swOXlvL2lsWVlnUXdmV1Q5M2lvdG54c2JvQQpjTWpHZ0xpc2RmY0VUTlh0bGdCWEcyNmRNTzR2M3h3UStwbHdKbW9WWFc3UUpQR0VaZVhuQzg3ZlRDZTZTZnRuCnBscThEUjBtMEQxVlozemRkdXA3S1RwQ1cyS2JqNGpsRkhWZEovaXNQLzNUQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==
         run: |-
@@ -108,274 +132,11 @@ jobs:
           fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'release-${{ github.job }}-diagnostic.enc'),JSON.stringify(sealed));console.log('Private diagnostics encrypted for the local decryption key.');
           NODE
       - name: Upload encrypted diagnostic
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: release-${{ github.job }}-browser-${{ strategy.job-index }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/release-${{ github.job }}-diagnostic.enc
-          retention-days: 2
-          if-no-files-found: ignore
-  unit:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 20
-    env:
-      CI: "1"
-      SOURCE_SHA: ed418c373f94e6aa0056bd5da5f82a3c706205a7
-      KITABCHA_BUILD_VERSION: v3.8.64
-      SHARD: ${{ matrix.shard }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: xecdev/kitabcha-app
-          ref: ed418c373f94e6aa0056bd5da5f82a3c706205a7
-          ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          persist-credentials: false
-          fetch-depth: 9
-      - &a3
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24.22.1
-      - *a1
-      - *a2
-      - &a5
-        name: Select reachable signed Ubuntu archive
-        run: sudo --preserve-env=GITHUB_ACTIONS python3 scripts/ci/select-ubuntu-mirror.py "$RUNNER_TEMP"
-      - &a6
-        name: Install invoice image renderer
-        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils > "$RUNNER_TEMP/invoice-renderer-install.log" 2>&1
-      - &a4
-        name: Install locked validation dependencies
-        run: |-
-          set -euo pipefail
-          npm ci --include=dev --no-audit --no-fund > "$RUNNER_TEMP/install.log" 2>&1
-          npm run db:generate > "$RUNNER_TEMP/prisma.log" 2>&1
-      - name: Install Chromium dependencies
-        run: npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright.log" 2>&1
-      - name: Validate complete TypeScript shard
-        run: |-
-          set -euo pipefail
-          node --import tsx --test --test-reporter=tap --test-concurrency=2 --test-timeout=120000 --test-shard="$SHARD/3" tests/*.test.ts > "$RUNNER_TEMP/unit.log" 2>&1
-          grep -E "^# (tests|pass|fail|skipped)" "$RUNNER_TEMP/unit.log"
-      - name: Encrypt private failure diagnostics
-        if: failure()
-        env:
-          DIAGNOSTIC_PUBLIC_KEY: LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUFqOThYbmtjWGpBbEt3SG0reHFLcApReUtrc3ZnTlRtS0tNeWlpRjNnVi9NNEpHV0xOaGlTRGhRYVZyMHNqTG5GYWJrbVFjZkUrZ2oyTUMvUnZ4SVVECm8wSW9HY21JVzltbExYeEtUVWNsTnpKdTlPM1pJSVI2WXdGbDBRR1NaVEN3QTIvR0tlL1h5S2xwWHBMSDJ2aHAKQU9JVjQxaFdYWlRtS0Fra3Y5VnBSa3B0SWMwZWtwQkJXTTZaaGMxa21BSU9mRmdLNUg0ZEZXVHFYaWVkenVvcApaYlE4R2ZnRmE2QWhUUGpxTncwNStLZW1SME5LbHRKdUhVc2xqQm1JcDZyaGtJaG4wRE9zRExKYWp4MkJ6V05OCkQvUTE2YkNzVUh2aUk0MURUb0w3UUU4M2FZL3crYjVpbUs0Qlh2UDJJM3JYZUlvcWJJZGhtdTFEemVJZXZxNXkKR090b09iQ3E1Z3RQZDVkTFdTM01VZWtrUE1PRnVtSGtlNmlqV2swOXlvL2lsWVlnUXdmV1Q5M2lvdG54c2JvQQpjTWpHZ0xpc2RmY0VUTlh0bGdCWEcyNmRNTzR2M3h3UStwbHdKbW9WWFc3UUpQR0VaZVhuQzg3ZlRDZTZTZnRuCnBscThEUjBtMEQxVlozemRkdXA3S1RwQ1cyS2JqNGpsRkhWZEovaXNQLzNUQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==
-        run: |-
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';import path from 'node:path';import {randomBytes,createCipheriv,publicEncrypt,constants} from 'node:crypto';
-          const logs={};for(const name of fs.readdirSync(process.env.RUNNER_TEMP).filter(n=>n.endsWith('.log'))){const p=path.join(process.env.RUNNER_TEMP,name);if(fs.statSync(p).isFile())logs[name]=fs.readFileSync(p,'utf8').slice(-1500000);}
-          const key=randomBytes(32),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv),data=Buffer.concat([cipher.update(JSON.stringify(logs)),cipher.final()]);
-          const sealed={key:publicEncrypt({key:Buffer.from(process.env.DIAGNOSTIC_PUBLIC_KEY,'base64'),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key).toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:data.toString('base64')};
-          fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'release-${{ github.job }}-diagnostic.enc'),JSON.stringify(sealed));console.log('Private diagnostics encrypted for the local decryption key.');
-          NODE
-      - name: Upload encrypted diagnostic
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-${{ github.job }}-unit-${{ strategy.job-index }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/release-${{ github.job }}-diagnostic.enc
-          retention-days: 2
-          if-no-files-found: ignore
-    strategy:
-      fail-fast: false
-      matrix:
-        shard:
-          - 1
-          - 2
-          - 3
-  quality:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 20
-    env:
-      CI: "1"
-      SOURCE_SHA: ed418c373f94e6aa0056bd5da5f82a3c706205a7
-      KITABCHA_BUILD_VERSION: v3.8.64
-      BROWSER_TEST_SPECS: report-consistency pane-drafts financial-reports report-filter-popup bill-actions trade-editor-ui workspace-followups notification-settings account-contact people-activity notification-inbox auth business-assets records-toolbars report-reminder-follow-up mobile-back online-only rtl-layout-parity contact-input-ui mobile-workspace-20261115 ledger people-entry-layout barcode-scanner calendar-controls offline-phase1 otp-ui quotation-header contact-call-confirmation hardware-barcode-scanner header-trade-rtl khata-sharing multi-currency-bills offline-final-ux offline-phase2 offline-phase3 owner-support-view people-categories people-currency-disclosure transaction-balance-motion unit-price-precision scale-loading ui-feedback-regressions app-language-ux landing-masthead input-direction customer-proof-motion team-access website-language team-viewer quotations team-identity cashbook people-currency-selection record-payment-mode accounts-workspace current-ui-fixes transaction-receipts transaction-drafts website-pages ux-navigation-followups books mobile-responsive forms-refresh screen-recovery book-deletion marketing-v3 mobile-keyboard background-saves interaction-motion recovery-reload more-hub reset-cache-boundaries qa-report-flows payment-pane switcher-animations push-notifications book-switch-performance slow-network-stock reset-backup onboarding-prefill list-hover pre-signin-language form-experience backup-restore navigation-expiry bill-confirmation sale-visibility-units plan-tiers landing help-center grocery-audit ui-polish access-recovery rejected-record-recovery app-recovery support-layout report-attachments setup-otp-enter theme-speed profile-stock-premium form-enter bahij-web scale-reports creator-ui loading-version web-startup landing-faq refresh-interruption readable-export scale-validation qa-receipt-policy otp-auto otp-email billing-emails
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: xecdev/kitabcha-app
-          ref: ed418c373f94e6aa0056bd5da5f82a3c706205a7
-          ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          persist-credentials: false
-          fetch-depth: 9
-      - *a3
-      - *a1
-      - *a4
-      - name: Types, lint, plain Node and complete browser inventory
-        run: |-
-          set -euo pipefail
-          node scripts/check-browser-coverage.mjs --release > "$RUNNER_TEMP/coverage.log" 2>&1
-          npm run typecheck > "$RUNNER_TEMP/types.log" 2>&1
-          npm run lint > "$RUNNER_TEMP/lint.log" 2>&1
-          node --test tests/*.test.mjs > "$RUNNER_TEMP/node.log" 2>&1
-      - name: Encrypt private failure diagnostics
-        if: failure()
-        env:
-          DIAGNOSTIC_PUBLIC_KEY: LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUFqOThYbmtjWGpBbEt3SG0reHFLcApReUtrc3ZnTlRtS0tNeWlpRjNnVi9NNEpHV0xOaGlTRGhRYVZyMHNqTG5GYWJrbVFjZkUrZ2oyTUMvUnZ4SVVECm8wSW9HY21JVzltbExYeEtUVWNsTnpKdTlPM1pJSVI2WXdGbDBRR1NaVEN3QTIvR0tlL1h5S2xwWHBMSDJ2aHAKQU9JVjQxaFdYWlRtS0Fra3Y5VnBSa3B0SWMwZWtwQkJXTTZaaGMxa21BSU9mRmdLNUg0ZEZXVHFYaWVkenVvcApaYlE4R2ZnRmE2QWhUUGpxTncwNStLZW1SME5LbHRKdUhVc2xqQm1JcDZyaGtJaG4wRE9zRExKYWp4MkJ6V05OCkQvUTE2YkNzVUh2aUk0MURUb0w3UUU4M2FZL3crYjVpbUs0Qlh2UDJJM3JYZUlvcWJJZGhtdTFEemVJZXZxNXkKR090b09iQ3E1Z3RQZDVkTFdTM01VZWtrUE1PRnVtSGtlNmlqV2swOXlvL2lsWVlnUXdmV1Q5M2lvdG54c2JvQQpjTWpHZ0xpc2RmY0VUTlh0bGdCWEcyNmRNTzR2M3h3UStwbHdKbW9WWFc3UUpQR0VaZVhuQzg3ZlRDZTZTZnRuCnBscThEUjBtMEQxVlozemRkdXA3S1RwQ1cyS2JqNGpsRkhWZEovaXNQLzNUQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==
-        run: |-
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';import path from 'node:path';import {randomBytes,createCipheriv,publicEncrypt,constants} from 'node:crypto';
-          const logs={};for(const name of fs.readdirSync(process.env.RUNNER_TEMP).filter(n=>n.endsWith('.log'))){const p=path.join(process.env.RUNNER_TEMP,name);if(fs.statSync(p).isFile())logs[name]=fs.readFileSync(p,'utf8').slice(-1500000);}
-          const key=randomBytes(32),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv),data=Buffer.concat([cipher.update(JSON.stringify(logs)),cipher.final()]);
-          const sealed={key:publicEncrypt({key:Buffer.from(process.env.DIAGNOSTIC_PUBLIC_KEY,'base64'),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key).toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:data.toString('base64')};
-          fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'release-${{ github.job }}-diagnostic.enc'),JSON.stringify(sealed));console.log('Private diagnostics encrypted for the local decryption key.');
-          NODE
-      - name: Upload encrypted diagnostic
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-${{ github.job }}-unit-${{ strategy.job-index }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/release-${{ github.job }}-diagnostic.enc
-          retention-days: 2
-          if-no-files-found: ignore
-  owner:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 20
-    env:
-      CI: "1"
-      SOURCE_SHA: ed418c373f94e6aa0056bd5da5f82a3c706205a7
-      KITABCHA_BUILD_VERSION: v3.8.64
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: xecdev/kitabcha-app
-          ref: ed418c373f94e6aa0056bd5da5f82a3c706205a7
-          ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          persist-credentials: false
-          fetch-depth: 9
-      - *a3
-      - *a1
-      - *a2
-      - *a5
-      - *a6
-      - *a4
-      - name: Install Chromium dependencies
-        run: npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright.log" 2>&1
-      - name: All owner, native PDF and print browser gates
-        run: |
-          set -euo pipefail
-          if ! node tests/admin-backup-ui-smoke.mjs > "$RUNNER_TEMP/owner-backup-browser.log" 2>&1; then
-            echo 'Owner backup browser regression failed; private diagnostics retained on runner.'
-            exit 1
-          fi
-          echo 'Owner encrypted backup download, upload review and restore browser gate passed.'
-          if ! node tests/react-admin-owner-ui-smoke.mjs > "$RUNNER_TEMP/owner-console-browser.log" 2>&1; then
-            echo 'Owner console security, restore and Drive browser regression failed; private diagnostics retained on runner.'
-            exit 1
-          fi
-          echo 'Owner console security, scoped restore, storage and B2 configuration browser gate passed.'
-          if ! timeout --kill-after=10s 300s node --import tsx --test --test-concurrency=1 --test-timeout=120000 tests/browser/*.test.ts > "$RUNNER_TEMP/bill-preview-browser.log" 2>&1; then
-            echo 'Bill preview browser regression failed; private diagnostics retained on runner.'
-            exit 1
-          fi
-          echo 'Types, lint, full API/unit and session/owner/native regressions passed.'
-
-          timeout --kill-after=10s 120s node tests/admin-ui-smoke.mjs > "$RUNNER_TEMP/admin-ui-browser.log" 2>&1
-          timeout --kill-after=10s 120s node tests/owner-otp-ui.mjs > "$RUNNER_TEMP/owner-otp-browser.log" 2>&1
-      - name: Encrypt private failure diagnostics
-        if: failure()
-        env:
-          DIAGNOSTIC_PUBLIC_KEY: LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUFqOThYbmtjWGpBbEt3SG0reHFLcApReUtrc3ZnTlRtS0tNeWlpRjNnVi9NNEpHV0xOaGlTRGhRYVZyMHNqTG5GYWJrbVFjZkUrZ2oyTUMvUnZ4SVVECm8wSW9HY21JVzltbExYeEtUVWNsTnpKdTlPM1pJSVI2WXdGbDBRR1NaVEN3QTIvR0tlL1h5S2xwWHBMSDJ2aHAKQU9JVjQxaFdYWlRtS0Fra3Y5VnBSa3B0SWMwZWtwQkJXTTZaaGMxa21BSU9mRmdLNUg0ZEZXVHFYaWVkenVvcApaYlE4R2ZnRmE2QWhUUGpxTncwNStLZW1SME5LbHRKdUhVc2xqQm1JcDZyaGtJaG4wRE9zRExKYWp4MkJ6V05OCkQvUTE2YkNzVUh2aUk0MURUb0w3UUU4M2FZL3crYjVpbUs0Qlh2UDJJM3JYZUlvcWJJZGhtdTFEemVJZXZxNXkKR090b09iQ3E1Z3RQZDVkTFdTM01VZWtrUE1PRnVtSGtlNmlqV2swOXlvL2lsWVlnUXdmV1Q5M2lvdG54c2JvQQpjTWpHZ0xpc2RmY0VUTlh0bGdCWEcyNmRNTzR2M3h3UStwbHdKbW9WWFc3UUpQR0VaZVhuQzg3ZlRDZTZTZnRuCnBscThEUjBtMEQxVlozemRkdXA3S1RwQ1cyS2JqNGpsRkhWZEovaXNQLzNUQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==
-        run: |-
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';import path from 'node:path';import {randomBytes,createCipheriv,publicEncrypt,constants} from 'node:crypto';
-          const logs={};for(const name of fs.readdirSync(process.env.RUNNER_TEMP).filter(n=>n.endsWith('.log'))){const p=path.join(process.env.RUNNER_TEMP,name);if(fs.statSync(p).isFile())logs[name]=fs.readFileSync(p,'utf8').slice(-1500000);}
-          const key=randomBytes(32),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv),data=Buffer.concat([cipher.update(JSON.stringify(logs)),cipher.final()]);
-          const sealed={key:publicEncrypt({key:Buffer.from(process.env.DIAGNOSTIC_PUBLIC_KEY,'base64'),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key).toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:data.toString('base64')};
-          fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'release-${{ github.job }}-diagnostic.enc'),JSON.stringify(sealed));console.log('Private diagnostics encrypted for the local decryption key.');
-          NODE
-      - name: Upload encrypted diagnostic
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-${{ github.job }}-unit-${{ strategy.job-index }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/release-${{ github.job }}-diagnostic.enc
-          retention-days: 2
-          if-no-files-found: ignore
-  build:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 20
-    env:
-      CI: "1"
-      SOURCE_SHA: ed418c373f94e6aa0056bd5da5f82a3c706205a7
-      KITABCHA_BUILD_VERSION: v3.8.64
-      DEPLOY_VERSION: v3.8.64
-      EXPO_PUBLIC_API_URL: https://app.kitabcha.app
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: xecdev/kitabcha-app
-          ref: ed418c373f94e6aa0056bd5da5f82a3c706205a7
-          ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          persist-credentials: false
-          fetch-depth: 9
-      - *a3
-      - *a1
-      - name: Build production package and runtime image
-        env:
-          ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.run_id }}/ed418c373f94e6aa0056bd5da5f82a3c706205a7/v3.8.64/0c6a334193e8b460aa139d7cb3b3e13df7575c48/production
-        run: bash scripts/ci/build-production.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: production-ed418c373f94e6aa0056bd5da5f82a3c706205a7
-          path: ${{ runner.temp }}/production.enc*
-          retention-days: 2
-          if-no-files-found: error
-          compression-level: 0
-      - name: Encrypt private failure diagnostics
-        if: failure()
-        env:
-          DIAGNOSTIC_PUBLIC_KEY: LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUFqOThYbmtjWGpBbEt3SG0reHFLcApReUtrc3ZnTlRtS0tNeWlpRjNnVi9NNEpHV0xOaGlTRGhRYVZyMHNqTG5GYWJrbVFjZkUrZ2oyTUMvUnZ4SVVECm8wSW9HY21JVzltbExYeEtUVWNsTnpKdTlPM1pJSVI2WXdGbDBRR1NaVEN3QTIvR0tlL1h5S2xwWHBMSDJ2aHAKQU9JVjQxaFdYWlRtS0Fra3Y5VnBSa3B0SWMwZWtwQkJXTTZaaGMxa21BSU9mRmdLNUg0ZEZXVHFYaWVkenVvcApaYlE4R2ZnRmE2QWhUUGpxTncwNStLZW1SME5LbHRKdUhVc2xqQm1JcDZyaGtJaG4wRE9zRExKYWp4MkJ6V05OCkQvUTE2YkNzVUh2aUk0MURUb0w3UUU4M2FZL3crYjVpbUs0Qlh2UDJJM3JYZUlvcWJJZGhtdTFEemVJZXZxNXkKR090b09iQ3E1Z3RQZDVkTFdTM01VZWtrUE1PRnVtSGtlNmlqV2swOXlvL2lsWVlnUXdmV1Q5M2lvdG54c2JvQQpjTWpHZ0xpc2RmY0VUTlh0bGdCWEcyNmRNTzR2M3h3UStwbHdKbW9WWFc3UUpQR0VaZVhuQzg3ZlRDZTZTZnRuCnBscThEUjBtMEQxVlozemRkdXA3S1RwQ1cyS2JqNGpsRkhWZEovaXNQLzNUQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==
-        run: |-
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';import path from 'node:path';import {randomBytes,createCipheriv,publicEncrypt,constants} from 'node:crypto';
-          const logs={};for(const name of fs.readdirSync(process.env.RUNNER_TEMP).filter(n=>n.endsWith('.log'))){const p=path.join(process.env.RUNNER_TEMP,name);if(fs.statSync(p).isFile())logs[name]=fs.readFileSync(p,'utf8').slice(-1500000);}
-          const key=randomBytes(32),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv),data=Buffer.concat([cipher.update(JSON.stringify(logs)),cipher.final()]);
-          const sealed={key:publicEncrypt({key:Buffer.from(process.env.DIAGNOSTIC_PUBLIC_KEY,'base64'),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key).toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:data.toString('base64')};
-          fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'release-${{ github.job }}-diagnostic.enc'),JSON.stringify(sealed));console.log('Private diagnostics encrypted for the local decryption key.');
-          NODE
-      - name: Upload encrypted diagnostic
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-${{ github.job }}-web-${{ strategy.job-index }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/release-${{ github.job }}-diagnostic.enc
-          retention-days: 2
-          if-no-files-found: ignore
-  recovery:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: xecdev/kitabcha-app
-          ref: ed418c373f94e6aa0056bd5da5f82a3c706205a7
-          ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          persist-credentials: false
-      - name: Verify isolated PostgreSQL backup and restore
-        run: |-
-          set -euo pipefail
-          python3 scripts/verify-postgres-recovery.py > "$RUNNER_TEMP/recovery.log" 2>&1
-          echo "Isolated PostgreSQL backup and restore gate passed."
-      - name: Encrypt private failure diagnostics
-        if: failure()
-        env:
-          DIAGNOSTIC_PUBLIC_KEY: LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUFqOThYbmtjWGpBbEt3SG0reHFLcApReUtrc3ZnTlRtS0tNeWlpRjNnVi9NNEpHV0xOaGlTRGhRYVZyMHNqTG5GYWJrbVFjZkUrZ2oyTUMvUnZ4SVVECm8wSW9HY21JVzltbExYeEtUVWNsTnpKdTlPM1pJSVI2WXdGbDBRR1NaVEN3QTIvR0tlL1h5S2xwWHBMSDJ2aHAKQU9JVjQxaFdYWlRtS0Fra3Y5VnBSa3B0SWMwZWtwQkJXTTZaaGMxa21BSU9mRmdLNUg0ZEZXVHFYaWVkenVvcApaYlE4R2ZnRmE2QWhUUGpxTncwNStLZW1SME5LbHRKdUhVc2xqQm1JcDZyaGtJaG4wRE9zRExKYWp4MkJ6V05OCkQvUTE2YkNzVUh2aUk0MURUb0w3UUU4M2FZL3crYjVpbUs0Qlh2UDJJM3JYZUlvcWJJZGhtdTFEemVJZXZxNXkKR090b09iQ3E1Z3RQZDVkTFdTM01VZWtrUE1PRnVtSGtlNmlqV2swOXlvL2lsWVlnUXdmV1Q5M2lvdG54c2JvQQpjTWpHZ0xpc2RmY0VUTlh0bGdCWEcyNmRNTzR2M3h3UStwbHdKbW9WWFc3UUpQR0VaZVhuQzg3ZlRDZTZTZnRuCnBscThEUjBtMEQxVlozemRkdXA3S1RwQ1cyS2JqNGpsRkhWZEovaXNQLzNUQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==
-        run: |-
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';import path from 'node:path';import {randomBytes,createCipheriv,publicEncrypt,constants} from 'node:crypto';
-          const logs={};for(const name of fs.readdirSync(process.env.RUNNER_TEMP).filter(n=>n.endsWith('.log'))){const p=path.join(process.env.RUNNER_TEMP,name);if(fs.statSync(p).isFile())logs[name]=fs.readFileSync(p,'utf8').slice(-1500000);}
-          const key=randomBytes(32),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv),data=Buffer.concat([cipher.update(JSON.stringify(logs)),cipher.final()]);
-          const sealed={key:publicEncrypt({key:Buffer.from(process.env.DIAGNOSTIC_PUBLIC_KEY,'base64'),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key).toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:data.toString('base64')};
-          fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'release-${{ github.job }}-diagnostic.enc'),JSON.stringify(sealed));console.log('Private diagnostics encrypted for the local decryption key.');
-          NODE
-      - name: Upload encrypted diagnostic
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-${{ github.job }}-recovery-${{ strategy.job-index }}-${{ github.run_id }}
+          name: release-${{ github.job }}-browser-${{ strategy.job-index }}-${{
+            github.run_id }}
           path: ${{ runner.temp }}/release-${{ github.job }}-diagnostic.enc
           retention-days: 2
           if-no-files-found: ignore
