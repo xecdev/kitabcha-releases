@@ -12,22 +12,22 @@ jobs:
       fail-fast: false
       matrix:
         specs:
-          - report-consistency customer-proof-motion transaction-drafts slow-network-stock backup-restore setup-otp-enter refresh-interruption
-          - pane-drafts khata-sharing ui-feedback-regressions record-payment-mode books push-notifications bill-confirmation support-layout readable-export
-          - financial-reports quotation-header offline-final-ux landing-masthead ux-navigation-followups book-switch-performance list-hover scale-reports scale-validation
-          - report-filter-popup ledger multi-currency-bills app-language-ux accounts-workspace mobile-keyboard reset-backup grocery-audit form-enter loading-version
-          - bill-actions mobile-workspace-20261115 hardware-barcode-scanner people-currency-disclosure quotations marketing-v3 interaction-motion form-experience profile-stock-premium creator-ui
-          - trade-editor-ui contact-input-ui people-entry-layout people-categories team-viewer book-deletion recovery-reload pre-signin-language theme-speed qa-receipt-policy
-          - workspace-followups rtl-layout-parity calendar-controls owner-support-view website-language screen-recovery background-saves help-center ui-polish billing-emails
-          - notification-settings online-only barcode-scanner offline-phase2 input-direction website-pages switcher-animations navigation-expiry report-attachments otp-auto
-          - account-contact mobile-back offline-phase1 transaction-balance-motion team-identity forms-refresh payment-pane plan-tiers app-recovery web-startup
-          - people-activity report-reminder-follow-up contact-call-confirmation offline-phase3 team-access mobile-responsive qa-report-flows landing access-recovery
-          - notification-inbox records-toolbars otp-ui unit-price-precision cashbook transaction-receipts reset-cache-boundaries sale-visibility-units rejected-record-recovery otp-email
-          - auth business-assets header-trade-rtl scale-loading people-currency-selection current-ui-fixes more-hub onboarding-prefill bahij-web landing-faq
+          - report-consistency input-direction transaction-receipts qa-report-flows pre-signin-language report-attachments scale-validation
+          - pane-drafts header-trade-rtl scale-loading people-currency-selection book-deletion background-saves backup-restore setup-otp-enter web-startup
+          - financial-reports quotation-header multi-currency-bills app-language-ux forms-refresh interaction-motion plan-tiers access-recovery billing-emails
+          - report-filter-popup ledger khata-sharing ui-feedback-regressions record-payment-mode marketing-v3 slow-network-stock help-center app-recovery readable-export
+          - bill-actions mobile-workspace-20261115 contact-call-confirmation people-categories team-viewer books more-hub navigation-expiry support-layout landing-faq
+          - trade-editor-ui contact-input-ui people-entry-layout owner-support-view website-language screen-recovery mobile-keyboard bill-confirmation rejected-record-recovery qa-receipt-policy
+          - workspace-followups rtl-layout-parity calendar-controls offline-phase3 team-access website-pages switcher-animations reset-backup bahij-web creator-ui
+          - notification-settings online-only barcode-scanner offline-final-ux landing-masthead current-ui-fixes push-notifications onboarding-prefill profile-stock-premium scale-reports
+          - account-contact mobile-back offline-phase1 people-currency-disclosure quotations mobile-responsive recovery-reload sale-visibility-units ui-polish otp-email
+          - people-activity report-reminder-follow-up bill-recipient-change offline-phase2 customer-proof-motion transaction-drafts reset-cache-boundaries form-experience theme-speed refresh-interruption
+          - notification-inbox records-toolbars otp-ui transaction-balance-motion team-identity ux-navigation-followups payment-pane list-hover form-enter loading-version
+          - auth business-assets hardware-barcode-scanner unit-price-precision cashbook accounts-workspace book-switch-performance landing grocery-audit otp-auto
     env:
       CI: "1"
-      SOURCE_SHA: 4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34
-      KITABCHA_BUILD_VERSION: v3.8.66
+      SOURCE_SHA: 4e1b0a402b99b56cbe39de350762928cc5d82c60
+      KITABCHA_BUILD_VERSION: v3.8.67
       EXPO_PUBLIC_API_URL: http://localhost:3001
       SPECS: ${{ matrix.specs }}
       EXPO_PUBLIC_ENTITLEMENT_KEY: 087b7041c48b7f58b4357d170ddb97cc3ad66974fa992e5ca9ad2b0ac9fa0bba
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34
+          ref: 4e1b0a402b99b56cbe39de350762928cc5d82c60
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -120,14 +120,14 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: 4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34
-      KITABCHA_BUILD_VERSION: v3.8.66
+      SOURCE_SHA: 4e1b0a402b99b56cbe39de350762928cc5d82c60
+      KITABCHA_BUILD_VERSION: v3.8.67
       SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34
+          ref: 4e1b0a402b99b56cbe39de350762928cc5d82c60
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -188,14 +188,14 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: 4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34
-      KITABCHA_BUILD_VERSION: v3.8.66
-      BROWSER_TEST_SPECS: report-consistency pane-drafts financial-reports report-filter-popup bill-actions trade-editor-ui workspace-followups notification-settings account-contact people-activity notification-inbox auth business-assets records-toolbars report-reminder-follow-up mobile-back online-only rtl-layout-parity contact-input-ui mobile-workspace-20261115 ledger people-entry-layout barcode-scanner calendar-controls offline-phase1 otp-ui quotation-header contact-call-confirmation hardware-barcode-scanner header-trade-rtl khata-sharing multi-currency-bills offline-final-ux offline-phase2 offline-phase3 owner-support-view people-categories people-currency-disclosure transaction-balance-motion unit-price-precision scale-loading ui-feedback-regressions app-language-ux landing-masthead input-direction customer-proof-motion team-access website-language team-viewer quotations team-identity cashbook people-currency-selection record-payment-mode accounts-workspace current-ui-fixes transaction-receipts transaction-drafts website-pages ux-navigation-followups books mobile-responsive forms-refresh screen-recovery book-deletion marketing-v3 mobile-keyboard background-saves interaction-motion recovery-reload more-hub reset-cache-boundaries qa-report-flows payment-pane switcher-animations push-notifications book-switch-performance slow-network-stock reset-backup onboarding-prefill list-hover pre-signin-language form-experience backup-restore navigation-expiry bill-confirmation sale-visibility-units plan-tiers landing help-center grocery-audit ui-polish access-recovery rejected-record-recovery app-recovery support-layout report-attachments setup-otp-enter theme-speed profile-stock-premium form-enter bahij-web scale-reports creator-ui loading-version web-startup landing-faq refresh-interruption readable-export scale-validation qa-receipt-policy otp-auto otp-email billing-emails
+      SOURCE_SHA: 4e1b0a402b99b56cbe39de350762928cc5d82c60
+      KITABCHA_BUILD_VERSION: v3.8.67
+      BROWSER_TEST_SPECS: report-consistency pane-drafts financial-reports report-filter-popup bill-actions trade-editor-ui workspace-followups notification-settings account-contact people-activity notification-inbox auth business-assets records-toolbars report-reminder-follow-up mobile-back online-only rtl-layout-parity contact-input-ui mobile-workspace-20261115 ledger people-entry-layout barcode-scanner calendar-controls offline-phase1 otp-ui quotation-header bill-recipient-change contact-call-confirmation hardware-barcode-scanner header-trade-rtl khata-sharing multi-currency-bills offline-final-ux offline-phase2 offline-phase3 owner-support-view people-categories people-currency-disclosure transaction-balance-motion unit-price-precision scale-loading ui-feedback-regressions app-language-ux landing-masthead input-direction customer-proof-motion team-access website-language team-viewer quotations team-identity cashbook people-currency-selection record-payment-mode accounts-workspace current-ui-fixes transaction-receipts transaction-drafts website-pages ux-navigation-followups books mobile-responsive forms-refresh screen-recovery book-deletion marketing-v3 mobile-keyboard background-saves interaction-motion recovery-reload more-hub reset-cache-boundaries qa-report-flows payment-pane switcher-animations push-notifications book-switch-performance slow-network-stock reset-backup onboarding-prefill list-hover pre-signin-language form-experience backup-restore navigation-expiry bill-confirmation sale-visibility-units plan-tiers landing help-center grocery-audit ui-polish access-recovery rejected-record-recovery app-recovery support-layout report-attachments setup-otp-enter theme-speed profile-stock-premium form-enter bahij-web scale-reports creator-ui loading-version web-startup landing-faq refresh-interruption readable-export scale-validation qa-receipt-policy otp-auto otp-email billing-emails
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34
+          ref: 4e1b0a402b99b56cbe39de350762928cc5d82c60
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -234,13 +234,13 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: 4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34
-      KITABCHA_BUILD_VERSION: v3.8.66
+      SOURCE_SHA: 4e1b0a402b99b56cbe39de350762928cc5d82c60
+      KITABCHA_BUILD_VERSION: v3.8.67
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34
+          ref: 4e1b0a402b99b56cbe39de350762928cc5d82c60
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -298,15 +298,15 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: 4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34
-      KITABCHA_BUILD_VERSION: v3.8.66
-      DEPLOY_VERSION: v3.8.66
+      SOURCE_SHA: 4e1b0a402b99b56cbe39de350762928cc5d82c60
+      KITABCHA_BUILD_VERSION: v3.8.67
+      DEPLOY_VERSION: v3.8.67
       EXPO_PUBLIC_API_URL: https://app.kitabcha.app
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34
+          ref: 4e1b0a402b99b56cbe39de350762928cc5d82c60
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -315,11 +315,11 @@ jobs:
       - name: Build production package and runtime image
         env:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.run_id }}/4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34/v3.8.66/ae1e7b9c85a2d9bddbb016b6352ead340cd0cfbe/production
+          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.run_id }}/4e1b0a402b99b56cbe39de350762928cc5d82c60/v3.8.67/4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34/production
         run: bash scripts/ci/build-production.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: production-4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34
+          name: production-4e1b0a402b99b56cbe39de350762928cc5d82c60
           path: ${{ runner.temp }}/production.enc*
           retention-days: 2
           if-no-files-found: error
@@ -351,7 +351,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34
+          ref: 4e1b0a402b99b56cbe39de350762928cc5d82c60
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
       - name: Verify isolated PostgreSQL backup and restore
