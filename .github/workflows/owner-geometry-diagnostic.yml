@@ -10,13 +10,13 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: 5b72ee53a77179771cc6358b6cd241fef5ebad02
+      SOURCE_SHA: 6626afb559faade61e0d63839fdc769a436e1b96
       KITABCHA_BUILD_VERSION: v3.8.69
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 5b72ee53a77179771cc6358b6cd241fef5ebad02
+          ref: 6626afb559faade61e0d63839fdc769a436e1b96
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
