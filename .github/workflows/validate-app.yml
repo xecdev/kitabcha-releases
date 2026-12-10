@@ -26,52 +26,19 @@ jobs:
           - auth business-assets hardware-barcode-scanner unit-price-precision cashbook accounts-workspace book-switch-performance landing grocery-audit otp-auto
     env:
       CI: "1"
-      SOURCE_SHA: 7808bff1d9b499ae499ace33dd8708b6c9fe9a4a
-      KITABCHA_BUILD_VERSION: v3.8.67
+      SOURCE_SHA: 2b037f9a2392a527b44b58f1e61358f086c5b430
+      KITABCHA_BUILD_VERSION: v3.8.68
       EXPO_PUBLIC_API_URL: http://localhost:3001
       SPECS: ${{ matrix.specs }}
       EXPO_PUBLIC_ENTITLEMENT_KEY: 087b7041c48b7f58b4357d170ddb97cc3ad66974fa992e5ca9ad2b0ac9fa0bba
-      VALIDATION_SHA: 5632d9d72482712249fde713aa87d1aa12e503be
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 7808bff1d9b499ae499ace33dd8708b6c9fe9a4a
+          ref: 2b037f9a2392a527b44b58f1e61358f086c5b430
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
-      - uses: actions/checkout@v4
-        with:
-          repository: xecdev/kitabcha-app
-          ref: 5632d9d72482712249fde713aa87d1aa12e503be
-          ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          persist-credentials: false
-          fetch-depth: 9
-          path: .ci-validation
-          sparse-checkout: |-
-            tests/native-pdf-probe.py
-            tests/native-pdf-probe-driver.test.mjs
-            scripts/ci/generate-release.mjs
-            tests/release-validation-source.test.mjs
-            scripts/ci/select-ubuntu-mirror.py
-            tests/ubuntu-mirror.test.mjs
-            tests/e2e/forms-refresh.spec.ts
-            tests/e2e/recovery-reload.spec.ts
-            tests/e2e/workspace-followups.spec.ts
-          sparse-checkout-cone-mode: false
-        name: Checkout immutable CI harness
-      - name: Install CI harness without changing application source
-        run: |-
-          cp .ci-validation/tests/native-pdf-probe.py tests/native-pdf-probe.py
-          cp .ci-validation/tests/native-pdf-probe-driver.test.mjs tests/native-pdf-probe-driver.test.mjs
-          cp .ci-validation/scripts/ci/generate-release.mjs scripts/ci/generate-release.mjs
-          cp .ci-validation/tests/release-validation-source.test.mjs tests/release-validation-source.test.mjs
-          cp .ci-validation/scripts/ci/select-ubuntu-mirror.py scripts/ci/select-ubuntu-mirror.py
-          cp .ci-validation/tests/ubuntu-mirror.test.mjs tests/ubuntu-mirror.test.mjs
-          cp .ci-validation/tests/e2e/forms-refresh.spec.ts tests/e2e/forms-refresh.spec.ts
-          cp .ci-validation/tests/e2e/recovery-reload.spec.ts tests/e2e/recovery-reload.spec.ts
-          cp .ci-validation/tests/e2e/workspace-followups.spec.ts tests/e2e/workspace-followups.spec.ts
-          git diff --exit-code -- apps packages package.json package-lock.json
       - uses: actions/setup-node@v4
         with:
           node-version: 24.22.1
@@ -153,50 +120,17 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: 7808bff1d9b499ae499ace33dd8708b6c9fe9a4a
-      KITABCHA_BUILD_VERSION: v3.8.67
+      SOURCE_SHA: 2b037f9a2392a527b44b58f1e61358f086c5b430
+      KITABCHA_BUILD_VERSION: v3.8.68
       SHARD: ${{ matrix.shard }}
-      VALIDATION_SHA: 5632d9d72482712249fde713aa87d1aa12e503be
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 7808bff1d9b499ae499ace33dd8708b6c9fe9a4a
+          ref: 2b037f9a2392a527b44b58f1e61358f086c5b430
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
-      - uses: actions/checkout@v4
-        with:
-          repository: xecdev/kitabcha-app
-          ref: 5632d9d72482712249fde713aa87d1aa12e503be
-          ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          persist-credentials: false
-          fetch-depth: 9
-          path: .ci-validation
-          sparse-checkout: |-
-            tests/native-pdf-probe.py
-            tests/native-pdf-probe-driver.test.mjs
-            scripts/ci/generate-release.mjs
-            tests/release-validation-source.test.mjs
-            scripts/ci/select-ubuntu-mirror.py
-            tests/ubuntu-mirror.test.mjs
-            tests/e2e/forms-refresh.spec.ts
-            tests/e2e/recovery-reload.spec.ts
-            tests/e2e/workspace-followups.spec.ts
-          sparse-checkout-cone-mode: false
-        name: Checkout immutable CI harness
-      - name: Install CI harness without changing application source
-        run: |-
-          cp .ci-validation/tests/native-pdf-probe.py tests/native-pdf-probe.py
-          cp .ci-validation/tests/native-pdf-probe-driver.test.mjs tests/native-pdf-probe-driver.test.mjs
-          cp .ci-validation/scripts/ci/generate-release.mjs scripts/ci/generate-release.mjs
-          cp .ci-validation/tests/release-validation-source.test.mjs tests/release-validation-source.test.mjs
-          cp .ci-validation/scripts/ci/select-ubuntu-mirror.py scripts/ci/select-ubuntu-mirror.py
-          cp .ci-validation/tests/ubuntu-mirror.test.mjs tests/ubuntu-mirror.test.mjs
-          cp .ci-validation/tests/e2e/forms-refresh.spec.ts tests/e2e/forms-refresh.spec.ts
-          cp .ci-validation/tests/e2e/recovery-reload.spec.ts tests/e2e/recovery-reload.spec.ts
-          cp .ci-validation/tests/e2e/workspace-followups.spec.ts tests/e2e/workspace-followups.spec.ts
-          git diff --exit-code -- apps packages package.json package-lock.json
       - &a3
         uses: actions/setup-node@v4
         with:
@@ -254,50 +188,17 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: 7808bff1d9b499ae499ace33dd8708b6c9fe9a4a
-      KITABCHA_BUILD_VERSION: v3.8.67
+      SOURCE_SHA: 2b037f9a2392a527b44b58f1e61358f086c5b430
+      KITABCHA_BUILD_VERSION: v3.8.68
       BROWSER_TEST_SPECS: report-consistency pane-drafts financial-reports report-filter-popup bill-actions trade-editor-ui workspace-followups notification-settings account-contact people-activity notification-inbox auth business-assets records-toolbars report-reminder-follow-up mobile-back online-only rtl-layout-parity contact-input-ui mobile-workspace-20261115 ledger people-entry-layout barcode-scanner calendar-controls offline-phase1 otp-ui quotation-header bill-recipient-change contact-call-confirmation hardware-barcode-scanner header-trade-rtl khata-sharing multi-currency-bills offline-final-ux offline-phase2 offline-phase3 owner-support-view people-categories people-currency-disclosure transaction-balance-motion unit-price-precision scale-loading ui-feedback-regressions app-language-ux landing-masthead input-direction customer-proof-motion team-access website-language team-viewer quotations team-identity cashbook people-currency-selection record-payment-mode accounts-workspace current-ui-fixes transaction-receipts transaction-drafts website-pages ux-navigation-followups books mobile-responsive forms-refresh screen-recovery book-deletion marketing-v3 mobile-keyboard background-saves interaction-motion recovery-reload more-hub reset-cache-boundaries qa-report-flows payment-pane switcher-animations push-notifications book-switch-performance slow-network-stock reset-backup onboarding-prefill list-hover pre-signin-language form-experience backup-restore navigation-expiry bill-confirmation sale-visibility-units plan-tiers landing help-center grocery-audit ui-polish access-recovery rejected-record-recovery app-recovery support-layout report-attachments setup-otp-enter theme-speed profile-stock-premium form-enter bahij-web scale-reports creator-ui loading-version web-startup landing-faq refresh-interruption readable-export scale-validation qa-receipt-policy otp-auto otp-email billing-emails
-      VALIDATION_SHA: 5632d9d72482712249fde713aa87d1aa12e503be
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 7808bff1d9b499ae499ace33dd8708b6c9fe9a4a
+          ref: 2b037f9a2392a527b44b58f1e61358f086c5b430
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
-      - uses: actions/checkout@v4
-        with:
-          repository: xecdev/kitabcha-app
-          ref: 5632d9d72482712249fde713aa87d1aa12e503be
-          ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          persist-credentials: false
-          fetch-depth: 9
-          path: .ci-validation
-          sparse-checkout: |-
-            tests/native-pdf-probe.py
-            tests/native-pdf-probe-driver.test.mjs
-            scripts/ci/generate-release.mjs
-            tests/release-validation-source.test.mjs
-            scripts/ci/select-ubuntu-mirror.py
-            tests/ubuntu-mirror.test.mjs
-            tests/e2e/forms-refresh.spec.ts
-            tests/e2e/recovery-reload.spec.ts
-            tests/e2e/workspace-followups.spec.ts
-          sparse-checkout-cone-mode: false
-        name: Checkout immutable CI harness
-      - name: Install CI harness without changing application source
-        run: |-
-          cp .ci-validation/tests/native-pdf-probe.py tests/native-pdf-probe.py
-          cp .ci-validation/tests/native-pdf-probe-driver.test.mjs tests/native-pdf-probe-driver.test.mjs
-          cp .ci-validation/scripts/ci/generate-release.mjs scripts/ci/generate-release.mjs
-          cp .ci-validation/tests/release-validation-source.test.mjs tests/release-validation-source.test.mjs
-          cp .ci-validation/scripts/ci/select-ubuntu-mirror.py scripts/ci/select-ubuntu-mirror.py
-          cp .ci-validation/tests/ubuntu-mirror.test.mjs tests/ubuntu-mirror.test.mjs
-          cp .ci-validation/tests/e2e/forms-refresh.spec.ts tests/e2e/forms-refresh.spec.ts
-          cp .ci-validation/tests/e2e/recovery-reload.spec.ts tests/e2e/recovery-reload.spec.ts
-          cp .ci-validation/tests/e2e/workspace-followups.spec.ts tests/e2e/workspace-followups.spec.ts
-          git diff --exit-code -- apps packages package.json package-lock.json
       - *a3
       - *a1
       - *a4
@@ -333,49 +234,16 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: 7808bff1d9b499ae499ace33dd8708b6c9fe9a4a
-      KITABCHA_BUILD_VERSION: v3.8.67
-      VALIDATION_SHA: 5632d9d72482712249fde713aa87d1aa12e503be
+      SOURCE_SHA: 2b037f9a2392a527b44b58f1e61358f086c5b430
+      KITABCHA_BUILD_VERSION: v3.8.68
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 7808bff1d9b499ae499ace33dd8708b6c9fe9a4a
+          ref: 2b037f9a2392a527b44b58f1e61358f086c5b430
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
-      - uses: actions/checkout@v4
-        with:
-          repository: xecdev/kitabcha-app
-          ref: 5632d9d72482712249fde713aa87d1aa12e503be
-          ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          persist-credentials: false
-          fetch-depth: 9
-          path: .ci-validation
-          sparse-checkout: |-
-            tests/native-pdf-probe.py
-            tests/native-pdf-probe-driver.test.mjs
-            scripts/ci/generate-release.mjs
-            tests/release-validation-source.test.mjs
-            scripts/ci/select-ubuntu-mirror.py
-            tests/ubuntu-mirror.test.mjs
-            tests/e2e/forms-refresh.spec.ts
-            tests/e2e/recovery-reload.spec.ts
-            tests/e2e/workspace-followups.spec.ts
-          sparse-checkout-cone-mode: false
-        name: Checkout immutable CI harness
-      - name: Install CI harness without changing application source
-        run: |-
-          cp .ci-validation/tests/native-pdf-probe.py tests/native-pdf-probe.py
-          cp .ci-validation/tests/native-pdf-probe-driver.test.mjs tests/native-pdf-probe-driver.test.mjs
-          cp .ci-validation/scripts/ci/generate-release.mjs scripts/ci/generate-release.mjs
-          cp .ci-validation/tests/release-validation-source.test.mjs tests/release-validation-source.test.mjs
-          cp .ci-validation/scripts/ci/select-ubuntu-mirror.py scripts/ci/select-ubuntu-mirror.py
-          cp .ci-validation/tests/ubuntu-mirror.test.mjs tests/ubuntu-mirror.test.mjs
-          cp .ci-validation/tests/e2e/forms-refresh.spec.ts tests/e2e/forms-refresh.spec.ts
-          cp .ci-validation/tests/e2e/recovery-reload.spec.ts tests/e2e/recovery-reload.spec.ts
-          cp .ci-validation/tests/e2e/workspace-followups.spec.ts tests/e2e/workspace-followups.spec.ts
-          git diff --exit-code -- apps packages package.json package-lock.json
       - *a3
       - *a1
       - *a2
@@ -430,61 +298,28 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: 7808bff1d9b499ae499ace33dd8708b6c9fe9a4a
-      KITABCHA_BUILD_VERSION: v3.8.67
-      DEPLOY_VERSION: v3.8.67
+      SOURCE_SHA: 2b037f9a2392a527b44b58f1e61358f086c5b430
+      KITABCHA_BUILD_VERSION: v3.8.68
+      DEPLOY_VERSION: v3.8.68
       EXPO_PUBLIC_API_URL: https://app.kitabcha.app
-      VALIDATION_SHA: 5632d9d72482712249fde713aa87d1aa12e503be
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 7808bff1d9b499ae499ace33dd8708b6c9fe9a4a
+          ref: 2b037f9a2392a527b44b58f1e61358f086c5b430
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
-      - uses: actions/checkout@v4
-        with:
-          repository: xecdev/kitabcha-app
-          ref: 5632d9d72482712249fde713aa87d1aa12e503be
-          ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          persist-credentials: false
-          fetch-depth: 9
-          path: .ci-validation
-          sparse-checkout: |-
-            tests/native-pdf-probe.py
-            tests/native-pdf-probe-driver.test.mjs
-            scripts/ci/generate-release.mjs
-            tests/release-validation-source.test.mjs
-            scripts/ci/select-ubuntu-mirror.py
-            tests/ubuntu-mirror.test.mjs
-            tests/e2e/forms-refresh.spec.ts
-            tests/e2e/recovery-reload.spec.ts
-            tests/e2e/workspace-followups.spec.ts
-          sparse-checkout-cone-mode: false
-        name: Checkout immutable CI harness
-      - name: Install CI harness without changing application source
-        run: |-
-          cp .ci-validation/tests/native-pdf-probe.py tests/native-pdf-probe.py
-          cp .ci-validation/tests/native-pdf-probe-driver.test.mjs tests/native-pdf-probe-driver.test.mjs
-          cp .ci-validation/scripts/ci/generate-release.mjs scripts/ci/generate-release.mjs
-          cp .ci-validation/tests/release-validation-source.test.mjs tests/release-validation-source.test.mjs
-          cp .ci-validation/scripts/ci/select-ubuntu-mirror.py scripts/ci/select-ubuntu-mirror.py
-          cp .ci-validation/tests/ubuntu-mirror.test.mjs tests/ubuntu-mirror.test.mjs
-          cp .ci-validation/tests/e2e/forms-refresh.spec.ts tests/e2e/forms-refresh.spec.ts
-          cp .ci-validation/tests/e2e/recovery-reload.spec.ts tests/e2e/recovery-reload.spec.ts
-          cp .ci-validation/tests/e2e/workspace-followups.spec.ts tests/e2e/workspace-followups.spec.ts
-          git diff --exit-code -- apps packages package.json package-lock.json
       - *a3
       - *a1
       - name: Build production package and runtime image
         env:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.run_id }}/7808bff1d9b499ae499ace33dd8708b6c9fe9a4a/v3.8.67/4cbf1d7b4723220c4fc51fe1eda6181c7b32ae34/production
+          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.run_id }}/2b037f9a2392a527b44b58f1e61358f086c5b430/v3.8.68/7808bff1d9b499ae499ace33dd8708b6c9fe9a4a/production
         run: bash scripts/ci/build-production.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: production-7808bff1d9b499ae499ace33dd8708b6c9fe9a4a
+          name: production-2b037f9a2392a527b44b58f1e61358f086c5b430
           path: ${{ runner.temp }}/production.enc*
           retention-days: 2
           if-no-files-found: error
@@ -516,41 +351,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 7808bff1d9b499ae499ace33dd8708b6c9fe9a4a
+          ref: 2b037f9a2392a527b44b58f1e61358f086c5b430
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: xecdev/kitabcha-app
-          ref: 5632d9d72482712249fde713aa87d1aa12e503be
-          ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          persist-credentials: false
-          fetch-depth: 9
-          path: .ci-validation
-          sparse-checkout: |-
-            tests/native-pdf-probe.py
-            tests/native-pdf-probe-driver.test.mjs
-            scripts/ci/generate-release.mjs
-            tests/release-validation-source.test.mjs
-            scripts/ci/select-ubuntu-mirror.py
-            tests/ubuntu-mirror.test.mjs
-            tests/e2e/forms-refresh.spec.ts
-            tests/e2e/recovery-reload.spec.ts
-            tests/e2e/workspace-followups.spec.ts
-          sparse-checkout-cone-mode: false
-        name: Checkout immutable CI harness
-      - name: Install CI harness without changing application source
-        run: |-
-          cp .ci-validation/tests/native-pdf-probe.py tests/native-pdf-probe.py
-          cp .ci-validation/tests/native-pdf-probe-driver.test.mjs tests/native-pdf-probe-driver.test.mjs
-          cp .ci-validation/scripts/ci/generate-release.mjs scripts/ci/generate-release.mjs
-          cp .ci-validation/tests/release-validation-source.test.mjs tests/release-validation-source.test.mjs
-          cp .ci-validation/scripts/ci/select-ubuntu-mirror.py scripts/ci/select-ubuntu-mirror.py
-          cp .ci-validation/tests/ubuntu-mirror.test.mjs tests/ubuntu-mirror.test.mjs
-          cp .ci-validation/tests/e2e/forms-refresh.spec.ts tests/e2e/forms-refresh.spec.ts
-          cp .ci-validation/tests/e2e/recovery-reload.spec.ts tests/e2e/recovery-reload.spec.ts
-          cp .ci-validation/tests/e2e/workspace-followups.spec.ts tests/e2e/workspace-followups.spec.ts
-          git diff --exit-code -- apps packages package.json package-lock.json
       - name: Verify isolated PostgreSQL backup and restore
         run: |-
           set -euo pipefail
@@ -576,5 +379,3 @@ jobs:
           path: ${{ runner.temp }}/release-${{ github.job }}-diagnostic.enc
           retention-days: 2
           if-no-files-found: ignore
-    env:
-      VALIDATION_SHA: 5632d9d72482712249fde713aa87d1aa12e503be
