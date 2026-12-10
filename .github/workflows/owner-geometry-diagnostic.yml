@@ -1,0 +1,93 @@
+name: Owner geometry diagnostic
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  owner:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    env:
+      CI: "1"
+      SOURCE_SHA: 5b72ee53a77179771cc6358b6cd241fef5ebad02
+      KITABCHA_BUILD_VERSION: v3.8.69
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: xecdev/kitabcha-app
+          ref: 5b72ee53a77179771cc6358b6cd241fef5ebad02
+          ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
+          persist-credentials: false
+          fetch-depth: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm/_cacache
+          key: npm-public-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Select reachable signed Ubuntu archive
+        run: sudo --preserve-env=GITHUB_ACTIONS python3
+          scripts/ci/select-ubuntu-mirror.py "$RUNNER_TEMP"
+      - name: Install invoice image renderer
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends
+          poppler-utils > "$RUNNER_TEMP/invoice-renderer-install.log" 2>&1
+      - name: Install locked validation dependencies
+        run: >-
+          set -euo pipefail
+
+          npm ci --include=dev --no-audit --no-fund > "$RUNNER_TEMP/install.log"
+          2>&1
+
+          npm run db:generate > "$RUNNER_TEMP/prisma.log" 2>&1
+      - name: Install Chromium dependencies
+        run: npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright.log"
+          2>&1
+      - name: Diagnose exact immutable Owner layout
+        run: >-
+          node --input-type=module <<'NODE'
+
+          import fs from 'node:fs';const
+          path='tests/react-admin-owner-ui-smoke.mjs';let
+          s=fs.readFileSync(path,'utf8');const needle='  if (activePage)
+          {';if(s.split(needle).length!==2)throw Error('Unexpected diagnostic
+          seam');s=s.replace(needle,"  if (activePage) {
+              const geometry=await activePage.locator('#confirm').evaluate(el=>{
+                const rect=r=>({x:r.x,y:r.y,width:r.width,height:r.height});
+                const row=el.querySelector('.button-row');
+                return {viewport:innerWidth,dpr:devicePixelRatio,dialog:rect(el.getBoundingClientRect()),dialogFont:getComputedStyle(el).font,fontStatus:document.fonts.status,row:row?rect(row.getBoundingClientRect()):null,rowStyle:row?{gap:getComputedStyle(row).gap,wrap:getComputedStyle(row).flexWrap}:null,buttons:[...el.querySelectorAll('.button-row button')].map(b=>({text:b.textContent,rect:rect(b.getBoundingClientRect()),font:getComputedStyle(b).font,padding:getComputedStyle(b).padding,minWidth:getComputedStyle(b).minWidth,minHeight:getComputedStyle(b).minHeight}))};
+              });
+              console.log('FINAL_GEOMETRY '+JSON.stringify(geometry));
+              console.log('SCREENSHOT_BASE64 '+(await activePage.screenshot()).toString('base64'));
+          ");fs.writeFileSync(path,s);
+
+          NODE
+
+          node tests/react-admin-owner-ui-smoke.mjs >
+          "$RUNNER_TEMP/owner-console-browser.log" 2>&1
+      - name: Encrypt private failure diagnostics
+        if: always()
+        env:
+          DIAGNOSTIC_PUBLIC_KEY: LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUFqOThYbmtjWGpBbEt3SG0reHFLcApReUtrc3ZnTlRtS0tNeWlpRjNnVi9NNEpHV0xOaGlTRGhRYVZyMHNqTG5GYWJrbVFjZkUrZ2oyTUMvUnZ4SVVECm8wSW9HY21JVzltbExYeEtUVWNsTnpKdTlPM1pJSVI2WXdGbDBRR1NaVEN3QTIvR0tlL1h5S2xwWHBMSDJ2aHAKQU9JVjQxaFdYWlRtS0Fra3Y5VnBSa3B0SWMwZWtwQkJXTTZaaGMxa21BSU9mRmdLNUg0ZEZXVHFYaWVkenVvcApaYlE4R2ZnRmE2QWhUUGpxTncwNStLZW1SME5LbHRKdUhVc2xqQm1JcDZyaGtJaG4wRE9zRExKYWp4MkJ6V05OCkQvUTE2YkNzVUh2aUk0MURUb0w3UUU4M2FZL3crYjVpbUs0Qlh2UDJJM3JYZUlvcWJJZGhtdTFEemVJZXZxNXkKR090b09iQ3E1Z3RQZDVkTFdTM01VZWtrUE1PRnVtSGtlNmlqV2swOXlvL2lsWVlnUXdmV1Q5M2lvdG54c2JvQQpjTWpHZ0xpc2RmY0VUTlh0bGdCWEcyNmRNTzR2M3h3UStwbHdKbW9WWFc3UUpQR0VaZVhuQzg3ZlRDZTZTZnRuCnBscThEUjBtMEQxVlozemRkdXA3S1RwQ1cyS2JqNGpsRkhWZEovaXNQLzNUQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==
+        run: |-
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';import path from 'node:path';import {randomBytes,createCipheriv,publicEncrypt,constants} from 'node:crypto';
+          const logs={};for(const name of fs.readdirSync(process.env.RUNNER_TEMP).filter(n=>n.endsWith('.log'))){const p=path.join(process.env.RUNNER_TEMP,name);if(fs.statSync(p).isFile())logs[name]=fs.readFileSync(p,'utf8').slice(-1500000);}
+          const key=randomBytes(32),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv),data=Buffer.concat([cipher.update(JSON.stringify(logs)),cipher.final()]);
+          const sealed={key:publicEncrypt({key:Buffer.from(process.env.DIAGNOSTIC_PUBLIC_KEY,'base64'),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key).toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:data.toString('base64')};
+          fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'release-${{ github.job }}-diagnostic.enc'),JSON.stringify(sealed));console.log('Private diagnostics encrypted for the local decryption key.');
+          NODE
+      - name: Upload encrypted diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ github.job }}-unit-${{ strategy.job-index }}-${{ github.run_id
+            }}
+          path: ${{ runner.temp }}/release-${{ github.job }}-diagnostic.enc
+          retention-days: 2
+          if-no-files-found: ignore
