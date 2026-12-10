@@ -18,16 +18,16 @@ jobs:
     timeout-minutes: 35
     env:
       CI: "1"
-      SOURCE_SHA: 20c1034d30681617bc9f83867d49e2266050d3b9
+      SOURCE_SHA: 5b72ee53a77179771cc6358b6cd241fef5ebad02
       DEPLOY_VERSION: v3.8.69
       KITABCHA_BUILD_VERSION: v3.8.69
       PREFLIGHT_RUN: ${{ github.event.workflow_run.id || inputs.preflight_run }}
-      VALIDATION_DIGEST: b12074e82d58de7570fbb41763532e71ccbbaa8740b5ebb7219272832fe97064
+      VALIDATION_DIGEST: 32e40a08874548ed8d319a6c741e8cd9d60a38dc4d82b6823f0dd635b6e12408
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 20c1034d30681617bc9f83867d49e2266050d3b9
+          ref: 5b72ee53a77179771cc6358b6cd241fef5ebad02
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -40,7 +40,7 @@ jobs:
         run: node scripts/ci/verify-preflight.mjs
       - uses: actions/download-artifact@v4
         with:
-          name: production-20c1034d30681617bc9f83867d49e2266050d3b9
+          name: production-5b72ee53a77179771cc6358b6cd241fef5ebad02
           path: ${{ runner.temp }}/production
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id || inputs.preflight_run }}
@@ -49,7 +49,7 @@ jobs:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
           ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id ||
             inputs.preflight_run
-            }}/20c1034d30681617bc9f83867d49e2266050d3b9/v3.8.69/cdbb46303419bbb00fdc8b12a85a3cd4f1afcb6a/production
+            }}/5b72ee53a77179771cc6358b6cd241fef5ebad02/v3.8.69/cdbb46303419bbb00fdc8b12a85a3cd4f1afcb6a/production
         run: node scripts/release-artifact.mjs open
           "$RUNNER_TEMP/production/production.enc" "$RUNNER_TEMP/update.tar.gz"
       - name: Confirm production release base
