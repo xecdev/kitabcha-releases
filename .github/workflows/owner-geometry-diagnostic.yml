@@ -49,27 +49,11 @@ jobs:
         run: npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright.log"
           2>&1
       - name: Diagnose exact immutable Owner layout
-        run: >-
+        run: |-
           node --input-type=module <<'NODE'
-
-          import fs from 'node:fs';const
-          path='tests/react-admin-owner-ui-smoke.mjs';let
-          s=fs.readFileSync(path,'utf8');const needle='  if (activePage)
-          {';if(s.split(needle).length!==2)throw Error('Unexpected diagnostic
-          seam');s=s.replace(needle,"  if (activePage) {
-              const geometry=await activePage.locator('#confirm').evaluate(el=>{
-                const rect=r=>({x:r.x,y:r.y,width:r.width,height:r.height});
-                const row=el.querySelector('.button-row');
-                return {viewport:innerWidth,dpr:devicePixelRatio,dialog:rect(el.getBoundingClientRect()),dialogFont:getComputedStyle(el).font,fontStatus:document.fonts.status,row:row?rect(row.getBoundingClientRect()):null,rowStyle:row?{gap:getComputedStyle(row).gap,wrap:getComputedStyle(row).flexWrap}:null,buttons:[...el.querySelectorAll('.button-row button')].map(b=>({text:b.textContent,rect:rect(b.getBoundingClientRect()),font:getComputedStyle(b).font,padding:getComputedStyle(b).padding,minWidth:getComputedStyle(b).minWidth,minHeight:getComputedStyle(b).minHeight}))};
-              });
-              console.log('FINAL_GEOMETRY '+JSON.stringify(geometry));
-              console.log('SCREENSHOT_BASE64 '+(await activePage.screenshot()).toString('base64'));
-          ");fs.writeFileSync(path,s);
-
+          import fs from 'node:fs';const path='tests/react-admin-owner-ui-smoke.mjs';let s=fs.readFileSync(path,'utf8');const needle='  if (activePage) {';if(s.split(needle).length!==2)throw Error('Unexpected diagnostic seam');s=s.replace(needle,"  if (activePage) {\n    const geometry=await activePage.locator('#confirm').evaluate(el=>{\n      const rect=r=>({x:r.x,y:r.y,width:r.width,height:r.height});\n      const row=el.querySelector('.button-row');\n      return {viewport:innerWidth,dpr:devicePixelRatio,dialog:rect(el.getBoundingClientRect()),dialogFont:getComputedStyle(el).font,fontStatus:document.fonts.status,row:row?rect(row.getBoundingClientRect()):null,rowStyle:row?{gap:getComputedStyle(row).gap,wrap:getComputedStyle(row).flexWrap}:null,buttons:[...el.querySelectorAll('.button-row button')].map(b=>({text:b.textContent,rect:rect(b.getBoundingClientRect()),font:getComputedStyle(b).font,padding:getComputedStyle(b).padding,minWidth:getComputedStyle(b).minWidth,minHeight:getComputedStyle(b).minHeight}))};\n    });\n    console.log('FINAL_GEOMETRY '+JSON.stringify(geometry));\n    console.log('SCREENSHOT_BASE64 '+(await activePage.screenshot()).toString('base64'));\n");fs.writeFileSync(path,s);
           NODE
-
-          node tests/react-admin-owner-ui-smoke.mjs >
-          "$RUNNER_TEMP/owner-console-browser.log" 2>&1
+          node tests/react-admin-owner-ui-smoke.mjs > "$RUNNER_TEMP/owner-console-browser.log" 2>&1
       - name: Encrypt private failure diagnostics
         if: always()
         env:
