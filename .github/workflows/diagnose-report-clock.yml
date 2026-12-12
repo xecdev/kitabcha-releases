@@ -64,13 +64,14 @@ jobs:
           EXPO_PUBLIC_API_URL=http://localhost:3001 GITHUB_SHA="$SOURCE_SHA" npm run build:web > "$RUNNER_TEMP/validation-web.log" 2>&1
           cat >> tests/e2e/report-filter-popup.spec.ts <<'HOOK'
 
+          test.beforeEach(async ({page}) => { page.on('pageerror', error => console.log('Private browser error',error.stack || error.message)); });
           test.afterEach(async ({page}, info) => {
            const failures=await page.evaluate(()=>JSON.parse(localStorage.getItem('screen-failures')||'[]')).catch(()=>[]);
            console.log('Private screen diagnostic',JSON.stringify({status:info.status,url:page.url(),failures}));
           });
           HOOK
           failed=0
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
            echo "Checking report regression attempt $attempt; details remain encrypted."
            if ! npx playwright test tests/e2e/report-filter-popup.spec.ts > "$RUNNER_TEMP/browser-report-filter-popup-$attempt.log" 2>&1; then
             failed=1
@@ -82,7 +83,7 @@ jobs:
         if: failure()
         run: find test-results -name error-context.md -type f -exec cat {} + > "$RUNNER_TEMP/browser-context.log"
       - name: Encrypt private failure diagnostics
-        if: failure()
+        if: always()
         env:
           DIAGNOSTIC_PUBLIC_KEY: LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUFqOThYbmtjWGpBbEt3SG0reHFLcApReUtrc3ZnTlRtS0tNeWlpRjNnVi9NNEpHV0xOaGlTRGhRYVZyMHNqTG5GYWJrbVFjZkUrZ2oyTUMvUnZ4SVVECm8wSW9HY21JVzltbExYeEtUVWNsTnpKdTlPM1pJSVI2WXdGbDBRR1NaVEN3QTIvR0tlL1h5S2xwWHBMSDJ2aHAKQU9JVjQxaFdYWlRtS0Fra3Y5VnBSa3B0SWMwZWtwQkJXTTZaaGMxa21BSU9mRmdLNUg0ZEZXVHFYaWVkenVvcApaYlE4R2ZnRmE2QWhUUGpxTncwNStLZW1SME5LbHRKdUhVc2xqQm1JcDZyaGtJaG4wRE9zRExKYWp4MkJ6V05OCkQvUTE2YkNzVUh2aUk0MURUb0w3UUU4M2FZL3crYjVpbUs0Qlh2UDJJM3JYZUlvcWJJZGhtdTFEemVJZXZxNXkKR090b09iQ3E1Z3RQZDVkTFdTM01VZWtrUE1PRnVtSGtlNmlqV2swOXlvL2lsWVlnUXdmV1Q5M2lvdG54c2JvQQpjTWpHZ0xpc2RmY0VUTlh0bGdCWEcyNmRNTzR2M3h3UStwbHdKbW9WWFc3UUpQR0VaZVhuQzg3ZlRDZTZTZnRuCnBscThEUjBtMEQxVlozemRkdXA3S1RwQ1cyS2JqNGpsRkhWZEovaXNQLzNUQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==
         run: |-
@@ -94,10 +95,17 @@ jobs:
           fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'release-${{ github.job }}-diagnostic.enc'),JSON.stringify(sealed));console.log('Private diagnostics encrypted for the local decryption key.');
           NODE
       - name: Upload encrypted diagnostic
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: release-report-clock-${{ github.run_id }}
+          name: release-report-clock-${{ github.run_id }}-${{ matrix.sample }}
           path: ${{ runner.temp }}/release-${{ github.job }}-diagnostic.enc
           retention-days: 2
           if-no-files-found: ignore
+    strategy:
+      fail-fast: false
+      matrix:
+        sample:
+          - 1
+          - 2
+          - 3
