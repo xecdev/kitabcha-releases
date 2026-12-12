@@ -26,7 +26,7 @@ jobs:
           - auth business-assets hardware-barcode-scanner transaction-balance-motion team-identity mobile-responsive interaction-motion form-experience app-recovery refresh-interruption
     env:
       CI: "1"
-      SOURCE_SHA: bdffab33259f7ba53245d53745f30a114239e908
+      SOURCE_SHA: 54cafdc6be669c8d97f216737b2e47ea66dea98f
       KITABCHA_BUILD_VERSION: v3.8.72
       EXPO_PUBLIC_API_URL: http://localhost:3001
       SPECS: ${{ matrix.specs }}
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: bdffab33259f7ba53245d53745f30a114239e908
+          ref: 54cafdc6be669c8d97f216737b2e47ea66dea98f
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -88,6 +88,11 @@ jobs:
               echo "Browser gate failed: $spec; private details retained on runner."
               failed=1
               find test-results -name error-context.md -type f -exec cat {} + > "$RUNNER_TEMP/browser-context-$spec.log"
+              trace_index=0
+              while IFS= read -r -d '' trace; do
+                if ! cp "$trace" "$RUNNER_TEMP/browser-trace-$spec-$trace_index.zip"; then echo 'Private trace retention failed.'; failed=1; fi
+                trace_index=$((trace_index+1))
+              done < <(find test-results -name trace.zip -type f -print0)
             fi
           done
           test "$failed" = 0
@@ -103,6 +108,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';import path from 'node:path';import {randomBytes,createCipheriv,publicEncrypt,constants} from 'node:crypto';
           const logs={};for(const name of fs.readdirSync(process.env.RUNNER_TEMP).filter(n=>n.endsWith('.log'))){const p=path.join(process.env.RUNNER_TEMP,name);if(fs.statSync(p).isFile())logs[name]=fs.readFileSync(p,'utf8').slice(-1500000);}
+          for(const name of fs.readdirSync(process.env.RUNNER_TEMP).filter(n=>n.startsWith('browser-trace-')&&n.endsWith('.zip'))){const p=path.join(process.env.RUNNER_TEMP,name);if(fs.statSync(p).isFile())logs[name+'.base64']=fs.readFileSync(p).toString('base64');}
           const key=randomBytes(32),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv),data=Buffer.concat([cipher.update(JSON.stringify(logs)),cipher.final()]);
           const sealed={key:publicEncrypt({key:Buffer.from(process.env.DIAGNOSTIC_PUBLIC_KEY,'base64'),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key).toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:data.toString('base64')};
           fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'release-${{ github.job }}-diagnostic.enc'),JSON.stringify(sealed));console.log('Private diagnostics encrypted for the local decryption key.');
@@ -120,14 +126,14 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: bdffab33259f7ba53245d53745f30a114239e908
+      SOURCE_SHA: 54cafdc6be669c8d97f216737b2e47ea66dea98f
       KITABCHA_BUILD_VERSION: v3.8.72
       SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: bdffab33259f7ba53245d53745f30a114239e908
+          ref: 54cafdc6be669c8d97f216737b2e47ea66dea98f
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -188,14 +194,14 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: bdffab33259f7ba53245d53745f30a114239e908
+      SOURCE_SHA: 54cafdc6be669c8d97f216737b2e47ea66dea98f
       KITABCHA_BUILD_VERSION: v3.8.72
       BROWSER_TEST_SPECS: report-consistency pane-drafts financial-reports report-filter-popup bill-actions trade-editor-ui workspace-followups notification-settings account-contact people-activity notification-inbox auth business-assets records-toolbars report-reminder-follow-up mobile-back online-only rtl-layout-parity contact-input-ui mobile-workspace-20261115 ledger people-entry-layout barcode-scanner calendar-controls offline-phase1 otp-ui quotation-header bill-recipient-change contact-call-confirmation hardware-barcode-scanner header-trade-rtl khata-sharing multi-currency-bills offline-final-ux offline-phase2 offline-phase3 owner-support-view people-categories people-currency-disclosure sales-agent transaction-balance-motion unit-price-precision scale-loading ui-feedback-regressions app-language-ux landing-masthead input-direction customer-proof-motion team-access website-language team-viewer quotations team-identity cashbook people-currency-selection record-payment-mode accounts-workspace current-ui-fixes transaction-receipts transaction-drafts website-pages ux-navigation-followups books mobile-responsive forms-refresh screen-recovery book-deletion marketing-v3 mobile-keyboard background-saves interaction-motion recovery-reload more-hub reset-cache-boundaries qa-report-flows payment-pane switcher-animations push-notifications book-switch-performance slow-network-stock reset-backup onboarding-prefill list-hover pre-signin-language form-experience backup-restore navigation-expiry bill-confirmation sale-visibility-units plan-tiers landing help-center grocery-audit ui-polish access-recovery rejected-record-recovery app-recovery support-layout report-attachments setup-otp-enter theme-speed profile-stock-premium form-enter bahij-web scale-reports creator-ui loading-version web-startup landing-faq refresh-interruption readable-export scale-validation qa-receipt-policy otp-auto otp-email billing-emails
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: bdffab33259f7ba53245d53745f30a114239e908
+          ref: 54cafdc6be669c8d97f216737b2e47ea66dea98f
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -203,12 +209,14 @@ jobs:
       - *a1
       - *a4
       - name: Types, lint, plain Node and complete browser inventory
-        run: |-
+        run: |
           set -euo pipefail
-          node scripts/check-browser-coverage.mjs --release > "$RUNNER_TEMP/coverage.log" 2>&1
-          npm run typecheck > "$RUNNER_TEMP/types.log" 2>&1
-          npm run lint > "$RUNNER_TEMP/lint.log" 2>&1
-          node --test tests/*.test.mjs > "$RUNNER_TEMP/node.log" 2>&1
+          failed=0
+          if ! node scripts/check-browser-coverage.mjs --release > "$RUNNER_TEMP/coverage.log" 2>&1; then echo 'Browser inventory gate failed; private diagnostics retained.'; failed=1; fi
+          if ! npm run typecheck > "$RUNNER_TEMP/types.log" 2>&1; then echo 'Typecheck gate failed; private diagnostics retained.'; failed=1; fi
+          if ! npm run lint > "$RUNNER_TEMP/lint.log" 2>&1; then echo 'Lint gate failed; private diagnostics retained.'; failed=1; fi
+          if ! node --test tests/*.test.mjs > "$RUNNER_TEMP/node.log" 2>&1; then echo 'Plain Node gate failed; private diagnostics retained.'; failed=1; fi
+          test "$failed" = 0
       - name: Encrypt private failure diagnostics
         if: failure()
         env:
@@ -234,13 +242,13 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: bdffab33259f7ba53245d53745f30a114239e908
+      SOURCE_SHA: 54cafdc6be669c8d97f216737b2e47ea66dea98f
       KITABCHA_BUILD_VERSION: v3.8.72
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: bdffab33259f7ba53245d53745f30a114239e908
+          ref: 54cafdc6be669c8d97f216737b2e47ea66dea98f
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -288,7 +296,7 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: bdffab33259f7ba53245d53745f30a114239e908
+      SOURCE_SHA: 54cafdc6be669c8d97f216737b2e47ea66dea98f
       KITABCHA_BUILD_VERSION: v3.8.72
       DEPLOY_VERSION: v3.8.72
       EXPO_PUBLIC_API_URL: https://app.kitabcha.app
@@ -296,7 +304,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: bdffab33259f7ba53245d53745f30a114239e908
+          ref: 54cafdc6be669c8d97f216737b2e47ea66dea98f
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -305,11 +313,11 @@ jobs:
       - name: Build production package and runtime image
         env:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.run_id }}/bdffab33259f7ba53245d53745f30a114239e908/v3.8.72/9fc20fbc86cc570399faf0aef9cfac131471ab0e/production
+          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.run_id }}/54cafdc6be669c8d97f216737b2e47ea66dea98f/v3.8.72/9fc20fbc86cc570399faf0aef9cfac131471ab0e/production
         run: bash scripts/ci/build-production.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: production-bdffab33259f7ba53245d53745f30a114239e908
+          name: production-54cafdc6be669c8d97f216737b2e47ea66dea98f
           path: ${{ runner.temp }}/production.enc*
           retention-days: 2
           if-no-files-found: error
@@ -341,7 +349,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: bdffab33259f7ba53245d53745f30a114239e908
+          ref: 54cafdc6be669c8d97f216737b2e47ea66dea98f
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
       - name: Verify isolated PostgreSQL backup and restore
