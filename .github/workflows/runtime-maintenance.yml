@@ -44,7 +44,8 @@ jobs:
           [[ "${1:-inventory}" == inventory ]]
           sudo -n true
           test -z "$(sudo -n dpkg --audit)"
-          docker inspect --format '{{.Name}} {{.Id}} {{.Image}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}} mounts={{range .Mounts}}{{.Type}}:{{.Name}}:{{.Destination}} {{end}}' kitabcha-db-1 kitabcha-api-1 kitabcha-web-1
+          docker ps -a --format '{{.Names}} {{.ID}} {{.Image}} {{.Status}}'
+          docker inspect kitabcha-db-1 | python3 -c 'import json,sys; c=json.load(sys.stdin)[0]; print(c["Id"],c["Image"],[(m["Type"],m.get("Name"),m["Destination"]) for m in c["Mounts"]])'
           docker exec kitabcha-db-1 psql -X -U kitabcha -d kitabcha -Atc 'SHOW server_version;'
           df -Pk /opt/kitabcha
           sudo -n apt-get -o APT::Update::Error-Mode=any update -qq
