@@ -18,16 +18,16 @@ jobs:
     timeout-minutes: 35
     env:
       CI: "1"
-      SOURCE_SHA: 372bbc63e41f3382fd89e723b1272ce125360b63
+      SOURCE_SHA: 84b119b13fd1d40800cc3eb9bf639586227961f0
       DEPLOY_VERSION: v2.3.1
       KITABCHA_BUILD_VERSION: v2.3.1
       PREFLIGHT_RUN: ${{ github.event.workflow_run.id || inputs.preflight_run }}
-      VALIDATION_DIGEST: 5fd0054133990dc11eb0ff21c3c30135ba06dd640036cc121797f890b7f88cc5
+      VALIDATION_DIGEST: 350aa89f30c14aae8e5105a407eb3f4680e05f0782788d43637f27573d806152
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: 372bbc63e41f3382fd89e723b1272ce125360b63
+          ref: 84b119b13fd1d40800cc3eb9bf639586227961f0
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -40,14 +40,14 @@ jobs:
         run: node scripts/ci/verify-preflight.mjs
       - uses: actions/download-artifact@v4
         with:
-          name: production-372bbc63e41f3382fd89e723b1272ce125360b63
+          name: production-84b119b13fd1d40800cc3eb9bf639586227961f0
           path: ${{ runner.temp }}/production
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id || inputs.preflight_run }}
       - name: Authenticate production artifact
         env:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id || inputs.preflight_run }}/372bbc63e41f3382fd89e723b1272ce125360b63/v2.3.1/7e2ef38e5c4a90fbefd5d32e6c5c50c107c3642f/production
+          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id || inputs.preflight_run }}/84b119b13fd1d40800cc3eb9bf639586227961f0/v2.3.1/7e2ef38e5c4a90fbefd5d32e6c5c50c107c3642f/production
         run: node scripts/release-artifact.mjs open "$RUNNER_TEMP/production/production.enc" "$RUNNER_TEMP/update.tar.gz"
       - name: Confirm production release base
         run: |-
