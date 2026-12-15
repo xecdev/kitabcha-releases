@@ -18,41 +18,41 @@ jobs:
     timeout-minutes: 35
     env:
       CI: "1"
-      SOURCE_SHA: 86c9042c5b6f982e9935c87c6f3895b61f45facd
-      DEPLOY_VERSION: v3.8.81
-      KITABCHA_BUILD_VERSION: v3.8.81
+      SOURCE_SHA: 4fba20cbd800699f2ff72ad5bde76674c2a28f3e
+      DEPLOY_VERSION: v3.8.82
+      KITABCHA_BUILD_VERSION: v3.8.82
       PREFLIGHT_RUN: ${{ github.event.workflow_run.id || inputs.preflight_run }}
-      VALIDATION_DIGEST: 64b20809b463bf34b97ce25dc6e4de158df57f29aec7e9b361dab90ba597d523
+      VALIDATION_DIGEST: baab7c4a500ea58a484cf53449c0ba07af8a771d99475261a695ad20ec7333a7
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 86c9042c5b6f982e9935c87c6f3895b61f45facd
+          ref: 4fba20cbd800699f2ff72ad5bde76674c2a28f3e
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24.22.1
       - name: Verify entire immutable preflight
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/verify-preflight.mjs
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: production-86c9042c5b6f982e9935c87c6f3895b61f45facd
+          name: production-4fba20cbd800699f2ff72ad5bde76674c2a28f3e
           path: ${{ runner.temp }}/production
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id || inputs.preflight_run }}
       - name: Authenticate production artifact
         env:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id || inputs.preflight_run }}/86c9042c5b6f982e9935c87c6f3895b61f45facd/v3.8.81/51c9a1c4f8b3810c8f2891e79f7d56997d269800/production
+          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id || inputs.preflight_run }}/4fba20cbd800699f2ff72ad5bde76674c2a28f3e/v3.8.82/86c9042c5b6f982e9935c87c6f3895b61f45facd/production
         run: node scripts/release-artifact.mjs open "$RUNNER_TEMP/production/production.enc" "$RUNNER_TEMP/update.tar.gz"
       - name: Confirm production release base
         run: |-
           node --input-type=module <<'NODE'
-          const response=await fetch('https://app.kitabcha.app/web-release.json',{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Production marker HTTP '+response.status);const current=await response.json();if(current.version!=='v3.8.80'||current.commit!=='51c9a1c4f8b3810c8f2891e79f7d56997d269800')throw Error('Production changed since preparation');console.log('Production release base confirmed:',current.version,current.commit);
+          const response=await fetch('https://app.kitabcha.app/web-release.json',{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Production marker HTTP '+response.status);const current=await response.json();if(current.version!=='v3.8.81'||current.commit!=='86c9042c5b6f982e9935c87c6f3895b61f45facd')throw Error('Production changed since preparation');console.log('Production release base confirmed:',current.version,current.commit);
           NODE
       - name: Publish through restricted receiver
         env:
@@ -115,7 +115,7 @@ jobs:
           NODE
       - name: Upload encrypted diagnostic
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: release-${{ github.job }}-web-${{ strategy.job-index }}-${{ github.run_id }}
           path: ${{ runner.temp }}/release-${{ github.job }}-diagnostic.enc
