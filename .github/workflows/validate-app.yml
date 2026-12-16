@@ -310,6 +310,18 @@ jobs:
           fetch-depth: 9
       - *a3
       - *a1
+      - name: Load pinned node image for Linux amd64
+        run: |
+          set -euo pipefail
+          for registry in public.ecr.aws/docker/library mirror.gcr.io/library docker.io/library; do
+            image="$registry/node@sha256:e1582112fb9f152ed38eefcd712efc93fee1becb519fdfa57574d5e07eaa5e7d"
+            if docker pull --platform linux/amd64 "$image"; then
+              docker tag "$image" "node:24.22.1-bookworm-slim"
+              test "$(docker image inspect --format '{{.Id}}' "$image")" = "$(docker image inspect --format '{{.Id}}' 'node:24.22.1-bookworm-slim')"
+              exit 0
+            fi
+          done
+          exit 1
       - name: Build production package and runtime image
         env:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
@@ -352,6 +364,18 @@ jobs:
           ref: e7c6eaef37bf4c390703e5fb60edc5e47705dfe5
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
+      - name: Load pinned postgres image for Linux amd64
+        run: |
+          set -euo pipefail
+          for registry in public.ecr.aws/docker/library mirror.gcr.io/library docker.io/library; do
+            image="$registry/postgres@sha256:a14efa697bb582f59212a4f2005ba9429e8d5d1211c0473420c5355b81413006"
+            if docker pull --platform linux/amd64 "$image"; then
+              docker tag "$image" "postgres:17-alpine"
+              test "$(docker image inspect --format '{{.Id}}' "$image")" = "$(docker image inspect --format '{{.Id}}' 'postgres:17-alpine')"
+              exit 0
+            fi
+          done
+          exit 1
       - name: Verify isolated PostgreSQL backup and restore
         run: |-
           set -euo pipefail
