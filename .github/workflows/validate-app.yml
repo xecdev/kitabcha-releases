@@ -325,7 +325,7 @@ jobs:
       - name: Build production package and runtime image
         env:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.run_id }}/e7bc8ab92324c82f7e5608442a3666ac0b38f1aa/v3.8.94/4834218183da2188a50cc62d277ad79a997797da/production
+          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.run_id }}/e7bc8ab92324c82f7e5608442a3666ac0b38f1aa/v3.8.94/c3ce3c2e1878fdae53cb5c719e68b67bcad69efa/production
         run: bash scripts/ci/build-production.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
