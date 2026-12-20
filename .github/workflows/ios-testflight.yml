@@ -150,7 +150,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 120
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       CI: "1"
       EXPO_NO_TELEMETRY: "1"
       EAS_NO_TELEMETRY: "1"
@@ -167,10 +167,13 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$(uname -m)" == arm64 ]]
+          sudo xcode-select --switch "$DEVELOPER_DIR"
           xcodebuild -version
-          [[ "$(xcodebuild -version | head -n 1)" == 'Xcode 27.1' ]]
+          [[ "$(xcodebuild -version | head -n 1)" == 'Xcode 27.2' ]]
           sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
           [[ "$sdk_version" == 27.* ]]
+          [[ "$(xcrun --sdk iphonesimulator --show-sdk-version)" == 27.2* ]]
+          xcrun simctl list runtimes
           echo "Building with iOS SDK $sdk_version"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -209,7 +212,7 @@ jobs:
           assert 'RCTLinkingManager.perform' in runtime
           PY
             pod install --project-directory=ios
-            xcodebuild -workspace ios/Kitabcha.xcworkspace -scheme Kitabcha -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/ios-simulator" CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build
+            xcodebuild -jobs 2 -workspace ios/Kitabcha.xcworkspace -scheme Kitabcha -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/ios-simulator" CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build
             cd ../..
             python3 scripts/ios-launch-probe.py "$RUNNER_TEMP/ios-simulator/Build/Products/Release-iphonesimulator/Kitabcha.app" "$RUNNER_TEMP/ios-launch-evidence"
           } > "$RUNNER_TEMP/private-ios-build.log" 2>&1
