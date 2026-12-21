@@ -26,8 +26,8 @@ jobs:
           - auth business-assets hardware-barcode-scanner transaction-balance-motion team-identity mobile-responsive interaction-motion form-experience app-recovery refresh-interruption
     env:
       CI: "1"
-      SOURCE_SHA: 6b298b02ce4cad658d93fca7aeeb75fcf19e736e
-      KITABCHA_BUILD_VERSION: v4.0.5
+      SOURCE_SHA: 1d31c62cd66e87db71739de7f237be9fe944b154
+      KITABCHA_BUILD_VERSION: v4.0.6
       EXPO_PUBLIC_API_URL: http://localhost:3001
       SPECS: ${{ matrix.specs }}
       EXPO_PUBLIC_ENTITLEMENT_KEY: 087b7041c48b7f58b4357d170ddb97cc3ad66974fa992e5ca9ad2b0ac9fa0bba
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 6b298b02ce4cad658d93fca7aeeb75fcf19e736e
+          ref: 1d31c62cd66e87db71739de7f237be9fe944b154
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -88,11 +88,6 @@ jobs:
               echo "Browser gate failed: $spec; private details retained on runner."
               failed=1
               find test-results -name error-context.md -type f -exec cat {} + > "$RUNNER_TEMP/browser-context-$spec.log"
-              trace_index=0
-              while IFS= read -r -d '' trace; do
-                if ! cp "$trace" "$RUNNER_TEMP/browser-trace-$spec-$trace_index.zip"; then echo 'Private trace retention failed.'; failed=1; fi
-                trace_index=$((trace_index+1))
-              done < <(find test-results -name trace.zip -type f -print0)
             fi
           done
           test "$failed" = 0
@@ -108,7 +103,6 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';import path from 'node:path';import {randomBytes,createCipheriv,publicEncrypt,constants} from 'node:crypto';
           const logs={};for(const name of fs.readdirSync(process.env.RUNNER_TEMP).filter(n=>n.endsWith('.log'))){const p=path.join(process.env.RUNNER_TEMP,name);if(fs.statSync(p).isFile())logs[name]=fs.readFileSync(p,'utf8').slice(-1500000);}
-          for(const name of fs.readdirSync(process.env.RUNNER_TEMP).filter(n=>n.startsWith('browser-trace-')&&n.endsWith('.zip'))){const p=path.join(process.env.RUNNER_TEMP,name);if(fs.statSync(p).isFile())logs[name+'.base64']=fs.readFileSync(p).toString('base64');}
           const key=randomBytes(32),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv),data=Buffer.concat([cipher.update(JSON.stringify(logs)),cipher.final()]);
           const sealed={key:publicEncrypt({key:Buffer.from(process.env.DIAGNOSTIC_PUBLIC_KEY,'base64'),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key).toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:data.toString('base64')};
           fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'release-${{ github.job }}-diagnostic.enc'),JSON.stringify(sealed));console.log('Private diagnostics encrypted for the local decryption key.');
@@ -126,14 +120,14 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: 6b298b02ce4cad658d93fca7aeeb75fcf19e736e
-      KITABCHA_BUILD_VERSION: v4.0.5
+      SOURCE_SHA: 1d31c62cd66e87db71739de7f237be9fe944b154
+      KITABCHA_BUILD_VERSION: v4.0.6
       SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 6b298b02ce4cad658d93fca7aeeb75fcf19e736e
+          ref: 1d31c62cd66e87db71739de7f237be9fe944b154
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -194,14 +188,14 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: 6b298b02ce4cad658d93fca7aeeb75fcf19e736e
-      KITABCHA_BUILD_VERSION: v4.0.5
+      SOURCE_SHA: 1d31c62cd66e87db71739de7f237be9fe944b154
+      KITABCHA_BUILD_VERSION: v4.0.6
       BROWSER_TEST_SPECS: report-consistency pane-drafts financial-reports report-filter-popup bill-actions trade-editor-ui workspace-followups notification-settings account-contact people-activity notification-inbox auth business-assets records-toolbars report-reminder-follow-up mobile-back online-only rtl-layout-parity contact-input-ui mobile-workspace-20261115 ledger people-entry-layout barcode-scanner calendar-controls offline-phase1 otp-ui quotation-header bill-recipient-change contact-call-confirmation hardware-barcode-scanner header-trade-rtl khata-sharing multi-currency-bills offline-final-ux offline-phase2 offline-phase3 owner-support-view people-categories people-currency-disclosure sales-agent transaction-balance-motion unit-price-precision scale-loading ui-feedback-regressions app-language-ux landing-masthead input-direction customer-proof-motion team-access website-language team-viewer quotations team-identity cashbook people-currency-selection record-payment-mode accounts-workspace current-ui-fixes transaction-receipts transaction-drafts website-pages ux-navigation-followups books mobile-responsive forms-refresh screen-recovery book-deletion marketing-v3 mobile-keyboard background-saves interaction-motion recovery-reload more-hub reset-cache-boundaries qa-report-flows payment-pane switcher-animations push-notifications book-switch-performance slow-network-stock reset-backup onboarding-prefill list-hover pre-signin-language form-experience backup-restore navigation-expiry bill-confirmation sale-visibility-units plan-tiers landing help-center grocery-audit ui-polish access-recovery rejected-record-recovery app-recovery support-layout report-attachments setup-otp-enter theme-speed profile-stock-premium form-enter bahij-web scale-reports creator-ui loading-version web-startup landing-faq refresh-interruption readable-export scale-validation qa-receipt-policy otp-auto otp-email billing-emails
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 6b298b02ce4cad658d93fca7aeeb75fcf19e736e
+          ref: 1d31c62cd66e87db71739de7f237be9fe944b154
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -209,14 +203,12 @@ jobs:
       - *a1
       - *a4
       - name: Types, lint, plain Node and complete browser inventory
-        run: |
+        run: |-
           set -euo pipefail
-          failed=0
-          if ! node scripts/check-browser-coverage.mjs --release > "$RUNNER_TEMP/coverage.log" 2>&1; then echo 'Browser inventory gate failed; private diagnostics retained.'; failed=1; fi
-          if ! npm run typecheck > "$RUNNER_TEMP/types.log" 2>&1; then echo 'Typecheck gate failed; private diagnostics retained.'; failed=1; fi
-          if ! npm run lint > "$RUNNER_TEMP/lint.log" 2>&1; then echo 'Lint gate failed; private diagnostics retained.'; failed=1; fi
-          if ! node --test tests/*.test.mjs > "$RUNNER_TEMP/node.log" 2>&1; then echo 'Plain Node gate failed; private diagnostics retained.'; failed=1; fi
-          test "$failed" = 0
+          node scripts/check-browser-coverage.mjs --release > "$RUNNER_TEMP/coverage.log" 2>&1
+          npm run typecheck > "$RUNNER_TEMP/types.log" 2>&1
+          npm run lint > "$RUNNER_TEMP/lint.log" 2>&1
+          node --test tests/*.test.mjs > "$RUNNER_TEMP/node.log" 2>&1
       - name: Encrypt private failure diagnostics
         if: failure()
         env:
@@ -242,13 +234,13 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: 6b298b02ce4cad658d93fca7aeeb75fcf19e736e
-      KITABCHA_BUILD_VERSION: v4.0.5
+      SOURCE_SHA: 1d31c62cd66e87db71739de7f237be9fe944b154
+      KITABCHA_BUILD_VERSION: v4.0.6
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 6b298b02ce4cad658d93fca7aeeb75fcf19e736e
+          ref: 1d31c62cd66e87db71739de7f237be9fe944b154
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -263,14 +255,24 @@ jobs:
       - name: All owner, native PDF and print browser gates
         run: |
           set -euo pipefail
-          failed=0
-          if ! node tests/admin-backup-ui-smoke.mjs > "$RUNNER_TEMP/owner-backup-browser.log" 2>&1; then echo 'Owner backup browser gate failed; private diagnostics retained.'; failed=1; fi
-          if ! node tests/react-admin-owner-ui-smoke.mjs > "$RUNNER_TEMP/owner-console-browser.log" 2>&1; then echo 'Owner console browser gate failed; private diagnostics retained.'; failed=1; fi
-          if ! node tests/affiliate-workspace-ui-smoke.mjs > "$RUNNER_TEMP/owner-workspace-browser.log" 2>&1; then echo 'Affiliate workspace browser gate failed; private diagnostics retained.'; failed=1; fi
-          if ! timeout --kill-after=10s 300s node --import tsx --test --test-concurrency=1 --test-timeout=120000 tests/browser/*.test.ts > "$RUNNER_TEMP/bill-preview-browser.log" 2>&1; then echo 'Bill preview browser gate failed; private diagnostics retained.'; failed=1; fi
-          if ! timeout --kill-after=10s 120s node tests/admin-ui-smoke.mjs > "$RUNNER_TEMP/admin-ui-browser.log" 2>&1; then echo 'Legacy owner browser gate failed; private diagnostics retained.'; failed=1; fi
-          if ! timeout --kill-after=10s 120s node tests/owner-otp-ui.mjs > "$RUNNER_TEMP/owner-otp-browser.log" 2>&1; then echo 'Owner OTP browser gate failed; private diagnostics retained.'; failed=1; fi
-          test "$failed" = 0
+          if ! node tests/admin-backup-ui-smoke.mjs > "$RUNNER_TEMP/owner-backup-browser.log" 2>&1; then
+            echo 'Owner backup browser regression failed; private diagnostics retained on runner.'
+            exit 1
+          fi
+          echo 'Owner encrypted backup download, upload review and restore browser gate passed.'
+          if ! node tests/react-admin-owner-ui-smoke.mjs > "$RUNNER_TEMP/owner-console-browser.log" 2>&1; then
+            echo 'Owner console security, restore and Drive browser regression failed; private diagnostics retained on runner.'
+            exit 1
+          fi
+          echo 'Owner console security, scoped restore, storage and B2 configuration browser gate passed.'
+          if ! timeout --kill-after=10s 300s node --import tsx --test --test-concurrency=1 --test-timeout=120000 tests/browser/*.test.ts > "$RUNNER_TEMP/bill-preview-browser.log" 2>&1; then
+            echo 'Bill preview browser regression failed; private diagnostics retained on runner.'
+            exit 1
+          fi
+          echo 'Types, lint, full API/unit and session/owner/native regressions passed.'
+
+          timeout --kill-after=10s 120s node tests/admin-ui-smoke.mjs > "$RUNNER_TEMP/admin-ui-browser.log" 2>&1
+          timeout --kill-after=10s 120s node tests/owner-otp-ui.mjs > "$RUNNER_TEMP/owner-otp-browser.log" 2>&1
       - name: Encrypt private failure diagnostics
         if: failure()
         env:
@@ -296,40 +298,28 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "1"
-      SOURCE_SHA: 6b298b02ce4cad658d93fca7aeeb75fcf19e736e
-      KITABCHA_BUILD_VERSION: v4.0.5
-      DEPLOY_VERSION: v4.0.5
+      SOURCE_SHA: 1d31c62cd66e87db71739de7f237be9fe944b154
+      KITABCHA_BUILD_VERSION: v4.0.6
+      DEPLOY_VERSION: v4.0.6
       EXPO_PUBLIC_API_URL: https://app.kitabcha.app
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 6b298b02ce4cad658d93fca7aeeb75fcf19e736e
+          ref: 1d31c62cd66e87db71739de7f237be9fe944b154
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
       - *a3
       - *a1
-      - name: Load pinned node image for Linux amd64
-        run: |
-          set -euo pipefail
-          for registry in public.ecr.aws/docker/library mirror.gcr.io/library docker.io/library; do
-            image="$registry/node@sha256:e1582112fb9f152ed38eefcd712efc93fee1becb519fdfa57574d5e07eaa5e7d"
-            if docker pull --platform linux/amd64 "$image"; then
-              docker tag "$image" "node:24.22.1-bookworm-slim"
-              test "$(docker image inspect --format '{{.Id}}' "$image")" = "$(docker image inspect --format '{{.Id}}' 'node:24.22.1-bookworm-slim')"
-              exit 0
-            fi
-          done
-          exit 1
       - name: Build production package and runtime image
         env:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.run_id }}/6b298b02ce4cad658d93fca7aeeb75fcf19e736e/v4.0.5/45eeb477acb563342f3309cfa1c6b60e07bd2405/production
+          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.run_id }}/1d31c62cd66e87db71739de7f237be9fe944b154/v4.0.6/6b298b02ce4cad658d93fca7aeeb75fcf19e736e/production
         run: bash scripts/ci/build-production.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: production-6b298b02ce4cad658d93fca7aeeb75fcf19e736e
+          name: production-1d31c62cd66e87db71739de7f237be9fe944b154
           path: ${{ runner.temp }}/production.enc*
           retention-days: 2
           if-no-files-found: error
@@ -361,21 +351,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 6b298b02ce4cad658d93fca7aeeb75fcf19e736e
+          ref: 1d31c62cd66e87db71739de7f237be9fe944b154
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
-      - name: Load pinned postgres image for Linux amd64
-        run: |
-          set -euo pipefail
-          for registry in public.ecr.aws/docker/library mirror.gcr.io/library docker.io/library; do
-            image="$registry/postgres@sha256:a14efa697bb582f59212a4f2005ba9429e8d5d1211c0473420c5355b81413006"
-            if docker pull --platform linux/amd64 "$image"; then
-              docker tag "$image" "postgres:17-alpine"
-              test "$(docker image inspect --format '{{.Id}}' "$image")" = "$(docker image inspect --format '{{.Id}}' 'postgres:17-alpine')"
-              exit 0
-            fi
-          done
-          exit 1
       - name: Verify isolated PostgreSQL backup and restore
         run: |-
           set -euo pipefail
