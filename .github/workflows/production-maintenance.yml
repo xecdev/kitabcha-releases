@@ -19,14 +19,14 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 12
     env:
-      SOURCE_SHA: aa59ed049860606f3d07e251148cd1a3e77c4b07
+      SOURCE_SHA: 2e9ede5fbe1b101553f51f6eedcebb22ea8931ca
       MODE: ${{ inputs.mode }}
       PLAN_DIGEST: ${{ inputs.plan_digest }}
     steps:
       - uses: actions/checkout@v4
         with:
           repository: xecdev/kitabcha-app
-          ref: aa59ed049860606f3d07e251148cd1a3e77c4b07
+          ref: 2e9ede5fbe1b101553f51f6eedcebb22ea8931ca
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           path: source
