@@ -175,7 +175,9 @@ jobs:
 
           node --test tests/android-window-compat.test.mjs
 
-          curl --fail --silent --show-error --location https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.8/asm-9.8.jar
+          curl --fail --silent --show-error --location --retry 2 --retry-max-time 40 https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.8/asm-9.8.jar
+          --output "$RUNNER_TEMP/asm-9.8.jar" ||
+          curl --fail --silent --show-error --location --retry 2 --retry-max-time 40 https://maven-central.storage-download.googleapis.com/maven2/org/ow2/asm/asm/9.8/asm-9.8.jar
           --output "$RUNNER_TEMP/asm-9.8.jar"
 
           echo "876eab6a83daecad5ca67eb9fcabb063c97b5aeb8cf1fca7a989ecde17522051  $RUNNER_TEMP/asm-9.8.jar" | sha256sum --check
