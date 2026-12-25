@@ -18,16 +18,16 @@ jobs:
     timeout-minutes: 35
     env:
       CI: "1"
-      SOURCE_SHA: 98e75707b84c96451c492868918069905deb301d
-      DEPLOY_VERSION: v4.0.20
-      KITABCHA_BUILD_VERSION: v4.0.20
+      SOURCE_SHA: 94fdac7f3cde5bc38738d85030f07b4e4cd143c7
+      DEPLOY_VERSION: v4.0.21
+      KITABCHA_BUILD_VERSION: v4.0.21
       PREFLIGHT_RUN: ${{ github.event.workflow_run.id || inputs.preflight_run }}
-      VALIDATION_DIGEST: 92836cca0ac4e9e197fda71d255dbe2664412f7ef20d424215c8517ebdc32e7b
+      VALIDATION_DIGEST: 58725a7f040320574666c7081149d5ac1bfb370623524d635f72da545c32aa3a
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 98e75707b84c96451c492868918069905deb301d
+          ref: 94fdac7f3cde5bc38738d85030f07b4e4cd143c7
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -40,14 +40,14 @@ jobs:
         run: node scripts/ci/verify-preflight.mjs
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: production-98e75707b84c96451c492868918069905deb301d
+          name: production-94fdac7f3cde5bc38738d85030f07b4e4cd143c7
           path: ${{ runner.temp }}/production
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id || inputs.preflight_run }}
       - name: Authenticate production artifact
         env:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id || inputs.preflight_run }}/98e75707b84c96451c492868918069905deb301d/v4.0.20/d338dfdea50636a5672797788f89f08e977d3d37/production
+          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id || inputs.preflight_run }}/94fdac7f3cde5bc38738d85030f07b4e4cd143c7/v4.0.21/d338dfdea50636a5672797788f89f08e977d3d37/production
         run: node scripts/release-artifact.mjs open "$RUNNER_TEMP/production/production.enc" "$RUNNER_TEMP/update.tar.gz"
       - name: Confirm production release base
         run: |-
