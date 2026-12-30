@@ -31,7 +31,7 @@ jobs:
       EXPO_PUBLIC_API_URL: http://localhost:3001
       SPECS: ${{ matrix.specs }}
       EXPO_PUBLIC_ENTITLEMENT_KEY: 087b7041c48b7f58b4357d170ddb97cc3ad66974fa992e5ca9ad2b0ac9fa0bba
-      VALIDATION_SHA: 9b1a208725c409282f019c6f44fc52f514f836c6
+      VALIDATION_SHA: deb36d9397c6d5b3dce6ed73468a1b45e0b957e9
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 9b1a208725c409282f019c6f44fc52f514f836c6
+          ref: deb36d9397c6d5b3dce6ed73468a1b45e0b957e9
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -61,6 +61,7 @@ jobs:
             tests/e2e/forms-refresh.spec.ts
             tests/e2e/recovery-reload.spec.ts
             tests/e2e/workspace-followups.spec.ts
+            tests/e2e/team-viewer.spec.ts
           sparse-checkout-cone-mode: false
         name: Checkout immutable CI harness
       - name: Install CI harness without changing application source
@@ -77,6 +78,7 @@ jobs:
           cp .ci-validation/tests/e2e/forms-refresh.spec.ts tests/e2e/forms-refresh.spec.ts
           cp .ci-validation/tests/e2e/recovery-reload.spec.ts tests/e2e/recovery-reload.spec.ts
           cp .ci-validation/tests/e2e/workspace-followups.spec.ts tests/e2e/workspace-followups.spec.ts
+          cp .ci-validation/tests/e2e/team-viewer.spec.ts tests/e2e/team-viewer.spec.ts
           git diff --exit-code -- apps packages package.json package-lock.json
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -162,7 +164,7 @@ jobs:
       SOURCE_SHA: f042312dbbbc0e3347e827ffaaab4a1d990da1eb
       KITABCHA_BUILD_VERSION: v4.0.33
       SHARD: ${{ matrix.shard }}
-      VALIDATION_SHA: 9b1a208725c409282f019c6f44fc52f514f836c6
+      VALIDATION_SHA: deb36d9397c6d5b3dce6ed73468a1b45e0b957e9
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -174,7 +176,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 9b1a208725c409282f019c6f44fc52f514f836c6
+          ref: deb36d9397c6d5b3dce6ed73468a1b45e0b957e9
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -192,6 +194,7 @@ jobs:
             tests/e2e/forms-refresh.spec.ts
             tests/e2e/recovery-reload.spec.ts
             tests/e2e/workspace-followups.spec.ts
+            tests/e2e/team-viewer.spec.ts
           sparse-checkout-cone-mode: false
         name: Checkout immutable CI harness
       - name: Install CI harness without changing application source
@@ -208,6 +211,7 @@ jobs:
           cp .ci-validation/tests/e2e/forms-refresh.spec.ts tests/e2e/forms-refresh.spec.ts
           cp .ci-validation/tests/e2e/recovery-reload.spec.ts tests/e2e/recovery-reload.spec.ts
           cp .ci-validation/tests/e2e/workspace-followups.spec.ts tests/e2e/workspace-followups.spec.ts
+          cp .ci-validation/tests/e2e/team-viewer.spec.ts tests/e2e/team-viewer.spec.ts
           git diff --exit-code -- apps packages package.json package-lock.json
       - &a3
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -269,7 +273,7 @@ jobs:
       SOURCE_SHA: f042312dbbbc0e3347e827ffaaab4a1d990da1eb
       KITABCHA_BUILD_VERSION: v4.0.33
       BROWSER_TEST_SPECS: report-consistency pane-drafts financial-reports report-filter-popup bill-actions trade-editor-ui workspace-followups notification-settings account-contact people-activity notification-inbox auth business-assets records-toolbars report-reminder-follow-up mobile-back online-only rtl-layout-parity contact-input-ui mobile-workspace-20261115 ledger people-entry-layout barcode-scanner calendar-controls offline-phase1 otp-ui quotation-header bill-account-balance bill-carry-forward bill-recipient-change contact-call-confirmation hardware-barcode-scanner header-trade-rtl khata-sharing local-receipts multi-currency-bills offline-assets offline-day-closing offline-expense-cancel offline-final-ux offline-phase2 offline-phase3 offline-quotation offline-reversals offline-routes opening-attachments owner-support-view party-link people-categories people-currency-disclosure people-sync-order profile-image-quality record-deletion sales-agent team-offline-sync transaction-balance-motion unit-price-precision scale-loading ui-feedback-regressions app-language-ux landing-masthead input-direction customer-proof-motion team-access website-language team-viewer quotations team-identity cashbook people-currency-selection record-payment-mode accounts-workspace current-ui-fixes transaction-receipts transaction-drafts website-pages ux-navigation-followups books mobile-responsive forms-refresh screen-recovery book-deletion marketing-v3 mobile-keyboard background-saves interaction-motion recovery-reload more-hub reset-cache-boundaries qa-report-flows payment-pane switcher-animations push-notifications book-switch-performance slow-network-stock reset-backup onboarding-prefill list-hover pre-signin-language form-experience backup-restore navigation-expiry bill-confirmation sale-visibility-units plan-tiers landing help-center grocery-audit ui-polish access-recovery rejected-record-recovery app-recovery support-layout report-attachments setup-otp-enter theme-speed profile-stock-premium form-enter bahij-web scale-reports creator-ui loading-version web-startup landing-faq refresh-interruption readable-export scale-validation qa-receipt-policy otp-auto otp-email billing-emails
-      VALIDATION_SHA: 9b1a208725c409282f019c6f44fc52f514f836c6
+      VALIDATION_SHA: deb36d9397c6d5b3dce6ed73468a1b45e0b957e9
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -281,7 +285,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 9b1a208725c409282f019c6f44fc52f514f836c6
+          ref: deb36d9397c6d5b3dce6ed73468a1b45e0b957e9
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -299,6 +303,7 @@ jobs:
             tests/e2e/forms-refresh.spec.ts
             tests/e2e/recovery-reload.spec.ts
             tests/e2e/workspace-followups.spec.ts
+            tests/e2e/team-viewer.spec.ts
           sparse-checkout-cone-mode: false
         name: Checkout immutable CI harness
       - name: Install CI harness without changing application source
@@ -315,6 +320,7 @@ jobs:
           cp .ci-validation/tests/e2e/forms-refresh.spec.ts tests/e2e/forms-refresh.spec.ts
           cp .ci-validation/tests/e2e/recovery-reload.spec.ts tests/e2e/recovery-reload.spec.ts
           cp .ci-validation/tests/e2e/workspace-followups.spec.ts tests/e2e/workspace-followups.spec.ts
+          cp .ci-validation/tests/e2e/team-viewer.spec.ts tests/e2e/team-viewer.spec.ts
           git diff --exit-code -- apps packages package.json package-lock.json
       - *a3
       - *a1
@@ -358,7 +364,7 @@ jobs:
       CI: "1"
       SOURCE_SHA: f042312dbbbc0e3347e827ffaaab4a1d990da1eb
       KITABCHA_BUILD_VERSION: v4.0.33
-      VALIDATION_SHA: 9b1a208725c409282f019c6f44fc52f514f836c6
+      VALIDATION_SHA: deb36d9397c6d5b3dce6ed73468a1b45e0b957e9
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -370,7 +376,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 9b1a208725c409282f019c6f44fc52f514f836c6
+          ref: deb36d9397c6d5b3dce6ed73468a1b45e0b957e9
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -388,6 +394,7 @@ jobs:
             tests/e2e/forms-refresh.spec.ts
             tests/e2e/recovery-reload.spec.ts
             tests/e2e/workspace-followups.spec.ts
+            tests/e2e/team-viewer.spec.ts
           sparse-checkout-cone-mode: false
         name: Checkout immutable CI harness
       - name: Install CI harness without changing application source
@@ -404,6 +411,7 @@ jobs:
           cp .ci-validation/tests/e2e/forms-refresh.spec.ts tests/e2e/forms-refresh.spec.ts
           cp .ci-validation/tests/e2e/recovery-reload.spec.ts tests/e2e/recovery-reload.spec.ts
           cp .ci-validation/tests/e2e/workspace-followups.spec.ts tests/e2e/workspace-followups.spec.ts
+          cp .ci-validation/tests/e2e/team-viewer.spec.ts tests/e2e/team-viewer.spec.ts
           git diff --exit-code -- apps packages package.json package-lock.json
       - *a3
       - *a1
@@ -463,7 +471,7 @@ jobs:
       KITABCHA_BUILD_VERSION: v4.0.33
       DEPLOY_VERSION: v4.0.33
       EXPO_PUBLIC_API_URL: https://app.kitabcha.app
-      VALIDATION_SHA: 9b1a208725c409282f019c6f44fc52f514f836c6
+      VALIDATION_SHA: deb36d9397c6d5b3dce6ed73468a1b45e0b957e9
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -475,7 +483,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 9b1a208725c409282f019c6f44fc52f514f836c6
+          ref: deb36d9397c6d5b3dce6ed73468a1b45e0b957e9
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -493,6 +501,7 @@ jobs:
             tests/e2e/forms-refresh.spec.ts
             tests/e2e/recovery-reload.spec.ts
             tests/e2e/workspace-followups.spec.ts
+            tests/e2e/team-viewer.spec.ts
           sparse-checkout-cone-mode: false
         name: Checkout immutable CI harness
       - name: Install CI harness without changing application source
@@ -509,6 +518,7 @@ jobs:
           cp .ci-validation/tests/e2e/forms-refresh.spec.ts tests/e2e/forms-refresh.spec.ts
           cp .ci-validation/tests/e2e/recovery-reload.spec.ts tests/e2e/recovery-reload.spec.ts
           cp .ci-validation/tests/e2e/workspace-followups.spec.ts tests/e2e/workspace-followups.spec.ts
+          cp .ci-validation/tests/e2e/team-viewer.spec.ts tests/e2e/team-viewer.spec.ts
           git diff --exit-code -- apps packages package.json package-lock.json
       - *a3
       - *a1
@@ -557,7 +567,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 9b1a208725c409282f019c6f44fc52f514f836c6
+          ref: deb36d9397c6d5b3dce6ed73468a1b45e0b957e9
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -575,6 +585,7 @@ jobs:
             tests/e2e/forms-refresh.spec.ts
             tests/e2e/recovery-reload.spec.ts
             tests/e2e/workspace-followups.spec.ts
+            tests/e2e/team-viewer.spec.ts
           sparse-checkout-cone-mode: false
         name: Checkout immutable CI harness
       - name: Install CI harness without changing application source
@@ -591,6 +602,7 @@ jobs:
           cp .ci-validation/tests/e2e/forms-refresh.spec.ts tests/e2e/forms-refresh.spec.ts
           cp .ci-validation/tests/e2e/recovery-reload.spec.ts tests/e2e/recovery-reload.spec.ts
           cp .ci-validation/tests/e2e/workspace-followups.spec.ts tests/e2e/workspace-followups.spec.ts
+          cp .ci-validation/tests/e2e/team-viewer.spec.ts tests/e2e/team-viewer.spec.ts
           git diff --exit-code -- apps packages package.json package-lock.json
       - name: Verify isolated PostgreSQL backup and restore
         run: |-
@@ -618,4 +630,4 @@ jobs:
           retention-days: 2
           if-no-files-found: ignore
     env:
-      VALIDATION_SHA: 9b1a208725c409282f019c6f44fc52f514f836c6
+      VALIDATION_SHA: deb36d9397c6d5b3dce6ed73468a1b45e0b957e9
