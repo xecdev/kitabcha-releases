@@ -56,6 +56,31 @@ jobs:
           git diff --exit-code -- apps packages package.json package-lock.json
       - name: Select reachable signed Ubuntu archive
         run: sudo --preserve-env=GITHUB_ACTIONS python3 scripts/ci/select-ubuntu-mirror.py "$RUNNER_TEMP"
+      - name: Retain failed ADB output without changing assertions
+        run: |-
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('scripts/android-play-smoke.py')
+          s=p.read_text()
+          old="    return subprocess.check_output(['adb', *args], timeout=45)"
+          new="""    try:
+                  return subprocess.check_output(['adb', *args], timeout=45, stderr=subprocess.PIPE)
+              except subprocess.CalledProcessError as error:
+                  import json
+                  data={'args':args,'code':error.returncode,'stdout':(error.output or b'').decode('utf-8','replace'),'stderr':(error.stderr or b'').decode('utf-8','replace')}
+                  probes=[]
+                  if args == ('logcat', '-d'):
+                      for command in [('get-state',),('shell','pidof','com.kitabcha.app'),('shell','logcat','-d'),('logcat','-d','-v','printable'),('logcat','-d','-b','main,system,crash')]:
+                          result=subprocess.run(['adb',*command],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60)
+                          probes.append({'args':command,'code':result.returncode,'stdout':result.stdout.decode('utf-8','replace'),'stderr':result.stderr.decode('utf-8','replace')})
+                  data['probes']=probes
+                  (Path(os.environ['RUNNER_TEMP'])/'android-adb-error-output.log').write_text(json.dumps(data),encoding='utf-8')
+                  raise"""
+          assert s.count(old)==1
+          p.write_text(s.replace(old,new))
+
+          PY
+          git diff --quiet -- apps packages package.json package-lock.json
       - name: Read app version
         id: version
         run: |
@@ -282,31 +307,6 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Retain failed ADB output without changing assertions
-        run: |-
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('scripts/android-play-smoke.py')
-          s=p.read_text()
-          old="    return subprocess.check_output(['adb', *args], timeout=45)"
-          new="""    try:
-                  return subprocess.check_output(['adb', *args], timeout=45, stderr=subprocess.PIPE)
-              except subprocess.CalledProcessError as error:
-                  import json
-                  data={'args':args,'code':error.returncode,'stdout':(error.output or b'').decode('utf-8','replace'),'stderr':(error.stderr or b'').decode('utf-8','replace')}
-                  probes=[]
-                  if args == ('logcat', '-d'):
-                      for command in [('get-state',),('shell','pidof','com.kitabcha.app'),('shell','logcat','-d'),('logcat','-d','-v','printable'),('logcat','-d','-b','main,system,crash')]:
-                          result=subprocess.run(['adb',*command],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60)
-                          probes.append({'args':command,'code':result.returncode,'stdout':result.stdout.decode('utf-8','replace'),'stderr':result.stderr.decode('utf-8','replace')})
-                  data['probes']=probes
-                  (Path(os.environ['RUNNER_TEMP'])/'android-adb-error-output.log').write_text(json.dumps(data),encoding='utf-8')
-                  raise"""
-          assert s.count(old)==1
-          p.write_text(s.replace(old,new))
-
-          PY
-          git diff --exit-code -- apps packages package.json package-lock.json
       - name: Smoke-test the optimized Play APK on Android 7
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
