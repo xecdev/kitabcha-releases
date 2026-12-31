@@ -18,16 +18,16 @@ jobs:
     timeout-minutes: 35
     env:
       CI: "1"
-      SOURCE_SHA: 016eee814095a505af8980e990a6daa842ba6d0f
+      SOURCE_SHA: 8e9f5f19df978a22678f4f1aa2b764e4f5a761e9
       DEPLOY_VERSION: v4.0.36
       KITABCHA_BUILD_VERSION: v4.0.36
       PREFLIGHT_RUN: ${{ github.event.workflow_run.id || inputs.preflight_run }}
-      VALIDATION_DIGEST: f0a82062519cc6f8495565d13df0dacba19ff3cb5143932374739c035e75b3bc
+      VALIDATION_DIGEST: d0610e76f9b5dac6db476fcc22f8ae6fdc9f8027fee348f50137e6fdf46bdde1
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xecdev/kitabcha-app
-          ref: 016eee814095a505af8980e990a6daa842ba6d0f
+          ref: 8e9f5f19df978a22678f4f1aa2b764e4f5a761e9
           ssh-key: ${{ secrets.PRIVATE_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 9
@@ -40,14 +40,14 @@ jobs:
         run: node scripts/ci/verify-preflight.mjs
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: production-016eee814095a505af8980e990a6daa842ba6d0f
+          name: production-8e9f5f19df978a22678f4f1aa2b764e4f5a761e9
           path: ${{ runner.temp }}/production
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id || inputs.preflight_run }}
       - name: Authenticate production artifact
         env:
           ARTIFACT_SECRET: ${{ secrets.PRIVATE_SOURCE_KEY }}
-          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id || inputs.preflight_run }}/016eee814095a505af8980e990a6daa842ba6d0f/v4.0.36/a32f6eb619040fea48068ba990433ae3a6b57b1c/production
+          ARTIFACT_CONTEXT: xecdev/kitabcha-releases/${{ github.event.workflow_run.id || inputs.preflight_run }}/8e9f5f19df978a22678f4f1aa2b764e4f5a761e9/v4.0.36/a32f6eb619040fea48068ba990433ae3a6b57b1c/production
         run: node scripts/release-artifact.mjs open "$RUNNER_TEMP/production/production.enc" "$RUNNER_TEMP/update.tar.gz"
       - name: Confirm production release base
         run: |-
