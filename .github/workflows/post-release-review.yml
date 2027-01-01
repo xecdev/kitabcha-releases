@@ -52,6 +52,8 @@ jobs:
           out['unit']=read(['systemctl','show',unit,'--no-pager','--property=ActiveState,SubState,Result,ExecMainCode,ExecMainStatus,ExecMainStartTimestamp,ExecMainExitTimestamp,FragmentPath,ExecStart'])
           out['definition']=read(['systemctl','cat',unit,'--no-pager'])
           out['journal']=read(['journalctl','-u',unit,'--since','3 days ago','-n','100','--no-pager','-o','short-iso'])
+          out['privilegedJournal']=read(['sudo','-n','journalctl','-u',unit,'--since','3 days ago','-n','60','--no-pager','-o','short-iso'])
+          out['script']=read(['cat','/etc/kitabcha-b2/post_release.py'])
           out['timers']=read(['systemctl','list-timers','--all','--no-pager','kitabcha*'])
           out['containers']=read(['docker','ps','--format','{{.Names}} {{.Status}}'])
           print(json.dumps(out))
