@@ -61,6 +61,7 @@ jobs:
           out['activeRoot']=read(['docker','exec','kitabcha-web-1','readlink','/kitabcha-live'])
           out['caddyConfig']=read(['docker','exec','kitabcha-web-1','cat','/etc/caddy/Caddyfile'])
           out['retentionScript']=read(['sudo','-n','cat','/etc/kitabcha-b2/retention_policy.py'])
+          out['recoverySummary']=read(['sudo','-n','python3','-c',"import json;d=json.load(open('/var/lib/kitabcha-b2/post-release.json'));print(json.dumps({'completed':d.get('completed'),'kept':[{k:e.get(k) for k in ('live','prior','run')} for e in d.get('kept',[])]}))"])
           out['timers']=read(['systemctl','list-timers','--all','--no-pager','kitabcha*'])
           out['containers']=read(['docker','ps','--format','{{.Names}} {{.Status}}'])
           print(json.dumps(out))
