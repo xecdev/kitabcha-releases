@@ -41,13 +41,17 @@ jobs:
           #!/bin/bash
           set -euo pipefail
           python3 - <<'PY'
-          import subprocess,json,datetime
+          import subprocess,json,datetime,time
           def read(args):
            try:
             p=subprocess.run(args,capture_output=True,text=True,timeout=25)
             return {'exit':p.returncode,'stdout':p.stdout[-60000:],'stderr':p.stderr[-2000:]}
            except Exception as e:return {'error':type(e).__name__}
           unit='kitabcha-post-release.service'
+          for attempt in range(60):
+           state=subprocess.run(['systemctl','show',unit,'--property=ActiveState','--value'],capture_output=True,text=True,timeout=10).stdout.strip()
+           if state!='activating':break
+           time.sleep(3)
           out={'at':datetime.datetime.now(datetime.timezone.utc).isoformat()}
           out['unit']=read(['systemctl','show',unit,'--no-pager','--property=ActiveState,SubState,Result,ExecMainCode,ExecMainStatus,ExecMainStartTimestamp,ExecMainExitTimestamp,FragmentPath,ExecStart'])
           out['definition']=read(['systemctl','cat',unit,'--no-pager'])
